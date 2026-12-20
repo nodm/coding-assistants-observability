@@ -15,3 +15,6 @@ compose.override.yml
 Thumbs.db
 *.swp
 *~
+
+# Local TLS material for the collector (private keys)
+certs/

@@ -5,6 +5,14 @@ receivers:
         endpoint: 0.0.0.0:4317
       http:
         endpoint: 0.0.0.0:4318
+  # TLS-only OTLP/HTTP for Copilot CLI (it disables export on http:// endpoints)
+  otlp/tls:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4319
+        tls:
+          cert_file: /etc/otelcol/certs/server.pem
+          key_file: /etc/otelcol/certs/server.key
 
 processors:
   batch:
@@ -33,14 +41,14 @@ exporters:
 service:
   pipelines:
     metrics:
-      receivers: [otlp]
+      receivers: [otlp, otlp/tls]
       processors: [batch]
       exporters: [prometheus]
     logs:
-      receivers: [otlp]
+      receivers: [otlp, otlp/tls]
       processors: [batch]
       exporters: [otlphttp/loki]
     traces:
-      receivers: [otlp]
+      receivers: [otlp, otlp/tls]
       processors: [batch]
       exporters: [otlp/tempo]

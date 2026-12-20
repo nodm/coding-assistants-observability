@@ -8,9 +8,12 @@ services:
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
       - ./otel-collector.yaml:/etc/otelcol/config.yaml:ro
+      - ./certs/server.pem:/etc/otelcol/certs/server.pem:ro
+      - ./certs/server.key:/etc/otelcol/certs/server.key:ro
     ports:
       - "127.0.0.1:4317:4317"
       - "127.0.0.1:4318:4318"
+      - "127.0.0.1:4319:4319"
     depends_on:
       - loki
 
