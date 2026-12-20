@@ -109,14 +109,23 @@ Takes effect on the next new session (not the one you're editing it from).
 
 #### GitHub Copilot CLI
 
-Set these anywhere that reaches the `copilot` process (e.g. `~/.bashrc` or `~/.zshrc`):
+Copilot CLI **disables OTLP export on any `http://` endpoint, including localhost** (per GitHub's OTel reference; no console error, only a process-log warning, and no cleartext override). It needs `https://`, so the collector exposes a TLS-only OTLP/HTTP receiver on **:4319**. Claude Code and VS Code keep using plain :4318.
+
+One-time, per machine (before `podman-compose up -d`; `certs/` is gitignored):
 
 ```bash
-export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
-export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+./scripts/gen-certs.sh     # local CA + localhost server cert in ./certs
 ```
 
-That's the HTTP port (4318), not the gRPC one Claude Code uses — the CLI only speaks OTLP/HTTP. Setting the endpoint alone auto-enables OTel (confirmed via `copilot help monitoring`); the CLI's own default protocol is `http/json`, which the collector's OTLP/HTTP receiver also accepts, but setting it explicitly to `http/protobuf` avoids relying on an undocumented default, consistent with the other two tools in this stack.
+Then in `~/.zshrc` (use the absolute path to this repo's `certs/ca.pem`):
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT=https://localhost:4319
+export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+export OTEL_EXPORTER_OTLP_CERTIFICATE=$HOME/path/to/coding-assistants-observability/certs/ca.pem
+```
+
+`NODE_EXTRA_CA_CERTS` does **not** affect the OTLP exporter; `OTEL_EXPORTER_OTLP_CERTIFICATE` (a PEM CA bundle, merged with the OS trust store) is the supported way. Setting the endpoint auto-enables OTel (`copilot help monitoring`). Explicit `http/protobuf` avoids relying on the CLI's `http/json` default.
 
 Other env vars `copilot help monitoring` documents but this setup leaves unset:
 - `OTEL_SERVICE_NAME` / `OTEL_RESOURCE_ATTRIBUTES` — service name and custom tags (defaults already match what the dashboards assume: `github-copilot`).
