@@ -44,6 +44,7 @@ tempo.yaml                # Tempo single-binary config
 scripts/
   gen-certs.sh                   # local CA + server cert for the :4319 TLS receiver
   observability-stack.service    # systemd user unit: start the stack at boot
+  skill-usage.py                 # skill usage report from local Copilot session logs
 grafana/provisioning/
   datasources/datasources.yaml   # Prometheus, Loki, Tempo datasources
   dashboards/dashboards.yaml     # tells Grafana where to find dashboard JSON
@@ -207,6 +208,15 @@ The month-to-date panels (model table with tokens in millions, tool bars, built-
 ### Skills
 
 Skill invocations are visible: the `skill` tool's spans carry `gen_ai.skill.name`. The collector counts them into `github_copilot_skill_calls{gen_ai_skill_name=...}` (month-to-date bar panel; same first-sample-safe `increase()` query as the other month panels, but it can still undercount after a collector restart: the counter restarts at 0 and, if it hasn't dropped below its old value, Prometheus can't see the reset. Large counters (credits) recover; small ones (skills) may not) and Tempo shows the individual uses for the last 24h. Skill content/arguments aren't captured (content capture is off). Skills used before the counter existed aren't counted.
+
+**Skills read as files aren't in telemetry.** Agents also use skills by reading `.../skills/<name>/SKILL.md` directly with `view`/`bash`; telemetry shows only a generic tool call (arguments aren't exported), so the dashboard undercounts skill use. `scripts/skill-usage.py` counts both kinds (and per agent, including sub-agents) from the local session logs in `~/.copilot/session-state/*/events.jsonl`:
+
+```bash
+scripts/skill-usage.py                      # month to date
+scripts/skill-usage.py --since 2026-12-01   # or --json for machine-readable output
+```
+
+It reads local files only and prints skill names and counts, never prompts or file contents. Session logs go back further than the dashboard counter, so its totals are higher.
 
 ## Monthly AI credit tracking
 
