@@ -416,11 +416,30 @@
       "targets": [
         {
           "queryType": "traceql",
-          "query": "{resource.service.name=\"github-copilot\" && name=~\"invoke_agent.*\" && span.github.copilot.nano_aiu > 0} | select(span.github.copilot.nano_aiu)",
+          "query": "{resource.service.name=\"github-copilot\" && name=~\"invoke_agent.*\" && span.github.copilot.nano_aiu > 0.0} | select(span.github.copilot.nano_aiu)",
           "tableType": "spans",
           "limit": 50
         }
-      ]
+      ],
+      "transformations": [
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "binary": { "left": "github.copilot.nano_aiu", "operator": "/", "right": "1000000000" },
+            "alias": "AI credits",
+            "replaceFields": false
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "github.copilot.nano_aiu": true, "Trace Service": true, "Trace Name": true, "Name": true, "service.name": true },
+            "indexByName": { "Start time": 0, "AI credits": 1 }
+          }
+        }
+      ],
+      "fieldConfig": { "defaults": { "decimals": 2 }, "overrides": [] }
     }
   ]
 }
