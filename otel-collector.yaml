@@ -16,6 +16,24 @@ receivers:
 
 processors:
   batch:
+  # signaltometrics emits delta sums; the Prometheus exporter needs cumulative
+  deltatocumulative:
+
+connectors:
+  # Turn Copilot CLI AI credits (span attribute, root invoke_agent only) into a
+  # Prometheus counter so usage survives Tempo's 24h trace retention.
+  signaltometrics:
+    spans:
+      - name: github.copilot.aiu
+        description: GitHub Copilot AI credits (1 AIU = 1e9 nano_aiu)
+        unit: "{aiu}"
+        include_resource_attributes:
+          - key: service.name   # drop per-process service.instance.id: one series for all runs
+        # single OTTL condition: list entries are OR'd, and child "chat" spans carry the same AIU
+        conditions:
+          - 'name == "invoke_agent" and attributes["github.copilot.nano_aiu"] != nil'
+        sum:
+          value: attributes["github.copilot.nano_aiu"] / 1000000000.0
 
 exporters:
   # A debug exporter prints telemetry out directly to the collector's terminal logs
@@ -51,4 +69,8 @@ service:
     traces:
       receivers: [otlp, otlp/tls]
       processors: [batch]
-      exporters: [otlp/tempo]
+      exporters: [otlp/tempo, signaltometrics]
+    metrics/aiu:
+      receivers: [signaltometrics]
+      processors: [deltatocumulative, batch]
+      exporters: [prometheus]

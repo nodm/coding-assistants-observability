@@ -16,3 +16,10 @@
 - Keep content capture off (`OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` unset).
 - Local only; no Azure export (decided).
 - Optional: WSL section in README; rootless podman key perms (`podman unshare chown 10001 certs/server.key`) were not needed here.
+
+## Monthly AI credit tracking (added)
+- Collector now uses the **contrib** image; `signaltometrics` turns root `invoke_agent` spans' `nano_aiu` into Prometheus counter `github_copilot_aiu` (credits, cumulative via `deltatocumulative`). Single OTTL condition on purpose (list entries are OR'd; child `chat` spans carry the same AIU).
+- Prometheus retention raised to 90d (default 15d can't cover a month).
+- Dashboard top row: gauge/used/remaining/cumulative panels, calendar month to date, limit = textbox variable `aiu_limit` (3900 AIC/user/month, from the user).
+- Known limits: counter starts at first run after (re)start, so `increase()` misses that run's credits (undercount, small). Runs before this change aren't counted. Early test series carry an `exported_instance` label; queries filter `exported_instance=""`.
+- Copilot's own `AI Credits` line / GitHub billing page is the source of truth.
