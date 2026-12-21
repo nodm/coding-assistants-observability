@@ -28,3 +28,10 @@
 - `scripts/observability-stack.service` (copied to `~/.config/systemd/user/`, enabled) runs `podman-compose up -d` at boot; `loginctl enable-linger` is on. Stock `podman-restart.service` ignores `unless-stopped`, hence the unit.
 - `~/.bashrc` `copilot` wrapper checks `:4319`, starts the stack if down, warns if still down.
 - NOT done (Windows side, user's call): `.wslconfig` `vmIdleTimeout=-1` (unreliable per WSL issues #13291/#40363) and a logon task `wsl.exe -d <distro> --exec sleep infinity` to keep the VM alive. Test: `wsl --shutdown`, restart, close all terminals 10 min, `curl -k https://localhost:4319`.
+
+## Copilot CLI metric aggregation, model/tool/MCP/skill panels (added)
+- `metrics/copilot` pipeline (collector): `cumulativetodelta` (`initial_value: auto`) -> drop `service.instance.id` -> `deltatocumulative`, Copilot only, so one-shot `copilot -p` runs show in `increase()`/`rate()` panels. Other tools use the plain `metrics` pipeline.
+- Month-to-date panels: model table, tool calls/failures, built-in vs hashed (probably MCP/custom) tools, MCP connections, skills (`github_copilot_skill_calls` from span attr `gen_ai.skill.name`). No MCP server names exist in the telemetry.
+- Skills load automatically from `~/.agents/skills` (shared with Claude Code), e.g. `git-guardrails-claude-code` loaded on "commit and push".
+- Empty panels that remain by design: sandbox (never emitted), VS Code Chat (no telemetry sent), lines of code (no edits yet).
+- Restarting the collector resets counters (credits, skills, Copilot aggregates).
