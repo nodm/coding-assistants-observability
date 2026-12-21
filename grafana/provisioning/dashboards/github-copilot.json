@@ -3,7 +3,7 @@
   "title": "GitHub Copilot Usage",
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 4,
   "refresh": "30s",
   "templating": {
     "list": [
@@ -12,471 +12,53 @@
         "label": "Monthly AI credit limit",
         "type": "textbox",
         "query": "3900",
-        "current": { "text": "3900", "value": "3900" },
-        "options": [{ "selected": true, "text": "3900", "value": "3900" }]
+        "current": {
+          "text": "3900",
+          "value": "3900"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "3900",
+            "value": "3900"
+          }
+        ]
       }
     ]
   },
-  "time": { "from": "now-7d", "to": "now" },
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
   "panels": [
     {
-      "id": 1,
-      "title": "Chat calls",
-      "type": "stat",
-      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 41 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum(increase({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_count\", gen_ai_operation_name=\"chat\"}[$__range]))"
-        }
-      ]
-    },
-    {
-      "id": 2,
-      "title": "Agent invocations",
-      "type": "stat",
-      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 41 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum(increase({__name__=~\"gen_ai_invoke_agent_duration_seconds_count|copilot_chat_agent_invocation_duration_count\"}[$__range]))"
-        }
-      ]
-    },
-    {
-      "id": 3,
-      "title": "Tool calls",
-      "type": "stat",
-      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 41 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum(increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]))"
-        }
-      ]
-    },
-    {
-      "id": 4,
-      "title": "Total tokens",
-      "type": "stat",
-      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 41 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "(sum(increase(gen_ai_client_inference_usage_input_tokens_total[$__range])) or vector(0)) + (sum(increase(gen_ai_client_inference_usage_output_tokens_total[$__range])) or vector(0)) + (sum(increase(gen_ai_client_token_usage_sum[$__range])) or vector(0))"
-        }
-      ]
-    },
-    {
-      "id": 5,
-      "title": "Token usage by type (output & reasoning on right axis)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 46 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum by (token_type, exported_job) (\n  label_replace(increase(gen_ai_client_inference_usage_input_tokens_total[$__rate_interval]), \"token_type\", \"input\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_inference_usage_output_tokens_total[$__rate_interval]), \"token_type\", \"output\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_inference_usage_cache_read_input_tokens_total[$__rate_interval]), \"token_type\", \"cache_read\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_inference_usage_cache_write_input_tokens_total[$__rate_interval]), \"token_type\", \"cache_write\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_inference_usage_reasoning_output_tokens_total[$__rate_interval]), \"token_type\", \"reasoning_output\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"input\"}[$__rate_interval]), \"token_type\", \"input\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"output\"}[$__rate_interval]), \"token_type\", \"output\", \"\", \"\")\n)",
-          "legendFormat": "{{token_type}} ({{exported_job}})"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": { "unit": "short", "custom": { "fillOpacity": 0, "stacking": { "mode": "none" } } },
-        "overrides": [
-          { "matcher": { "id": "byRegexp", "options": "/^(output|reasoning_output) /" },
-            "properties": [
-              { "id": "custom.axisPlacement", "value": "right" },
-              { "id": "custom.axisLabel", "value": "output / reasoning" }
-            ] }
-        ]
-      }
-    },
-    {
-      "id": 6,
-      "title": "Avg chat latency by model",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 46 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum by (exported_job, gen_ai_request_model) (rate({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_sum\", gen_ai_operation_name=\"chat\"}[$__rate_interval])) / sum by (exported_job, gen_ai_request_model) (rate({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_count\", gen_ai_operation_name=\"chat\"}[$__rate_interval]))",
-          "legendFormat": "{{gen_ai_request_model}} ({{exported_job}})"
-        }
-      ],
-      "fieldConfig": { "defaults": { "unit": "s" } }
-    },
-    {
-      "id": 7,
-      "title": "Lines of code (added/removed) — CLI only",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 54 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        { "expr": "sum(increase(github_copilot_code_lines_added_total[$__rate_interval]))", "legendFormat": "added" },
-        { "expr": "sum(increase(github_copilot_code_lines_removed_total[$__rate_interval]))", "legendFormat": "removed" }
-      ]
-    },
-    {
-      "id": 8,
-      "title": "Tool calls by tool",
-      "type": "piechart",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 54 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum by (gen_ai_tool_name) (increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]))",
-          "legendFormat": "{{gen_ai_tool_name}}"
-        }
-      ]
-    },
-    {
-      "id": 9,
-      "title": "Agent turns per invocation (avg)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 62 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum(rate({__name__=~\"github_copilot_agent_turn_count_sum|copilot_chat_agent_turn_count_sum\"}[$__rate_interval])) / sum(rate({__name__=~\"github_copilot_agent_turn_count_count|copilot_chat_agent_turn_count_count\"}[$__rate_interval]))"
-        }
-      ]
-    },
-    {
-      "id": 10,
-      "title": "Chat calls by source",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 62 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum by (exported_job) (increase({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_count\", gen_ai_operation_name=\"chat\"}[$__rate_interval]))",
-          "legendFormat": "{{exported_job}}"
-        }
-      ],
-      "fieldConfig": { "defaults": { "custom": { "fillOpacity": 20, "stacking": { "mode": "normal" } } } }
-    },
-    {
-      "id": 13,
-      "title": "Chat latency percentiles (p50/p95)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 70 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.5, sum by (le, exported_job) (rate({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_bucket\", gen_ai_operation_name=\"chat\"}[$__rate_interval])))",
-          "legendFormat": "p50 ({{exported_job}})"
-        },
-        {
-          "expr": "histogram_quantile(0.95, sum by (le, exported_job) (rate({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_bucket\", gen_ai_operation_name=\"chat\"}[$__rate_interval])))",
-          "legendFormat": "p95 ({{exported_job}})"
-        }
-      ],
-      "fieldConfig": { "defaults": { "unit": "s" } }
-    },
-    {
-      "id": 14,
-      "title": "Tool call outcomes (success/failure)",
-      "type": "piechart",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 70 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum by (success) (increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]))",
-          "legendFormat": "{{success}}"
-        }
-      ]
-    },
-    {
-      "id": 15,
-      "title": "MCP server connections by outcome (CLI only)",
-      "type": "stat",
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 78 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum by (outcome) (increase(github_copilot_mcp_server_connection_count_total[$__range]))",
-          "legendFormat": "{{outcome}}"
-        }
-      ]
-    },
-    {
-      "id": 11,
-      "title": "Recent Copilot CLI traces (no logs signal — traces are the closest equivalent)",
-      "type": "table",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 86 },
-      "datasource": { "type": "tempo", "uid": "claude-tempo" },
-      "targets": [
-        {
-          "queryType": "traceql",
-          "query": "{resource.service.name=\"github-copilot\"}",
-          "tableType": "traces",
-          "limit": 20
-        }
-      ]
-    },
-    {
-      "id": 12,
-      "title": "Recent Copilot Chat events (VS Code only — CLI emits no logs)",
-      "type": "logs",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 96 },
-      "datasource": { "type": "loki", "uid": "claude-loki" },
-      "targets": [
-        { "expr": "{service_name=\"copilot-chat\"}" }
-      ]
-    },
-    {
-      "id": 16,
-      "title": "Tool call latency p95 by tool",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 106 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.95, sum by (le, gen_ai_tool_name) (rate({__name__=~\"github_copilot_tool_call_duration(_seconds)?_bucket|copilot_chat_tool_call_duration(_seconds)?_bucket\"}[$__rate_interval])))",
-          "legendFormat": "{{gen_ai_tool_name}}"
-        }
-      ],
-      "fieldConfig": { "defaults": { "unit": "s" } }
-    },
-    {
-      "id": 17,
-      "title": "Streaming latency p95 (CLI): time to first chunk / per output chunk",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 106 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate({__name__=~\"gen_ai_client_inference_time_to_first_chunk(_seconds)?_bucket\"}[$__rate_interval])))",
-          "legendFormat": "time to first chunk"
-        },
-        {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate({__name__=~\"gen_ai_client_inference_time_per_output_chunk(_seconds)?_bucket\"}[$__rate_interval])))",
-          "legendFormat": "time per output chunk"
-        }
-      ],
-      "fieldConfig": { "defaults": { "unit": "s" } }
-    },
-    {
-      "id": 18,
-      "title": "Agent invocation duration (p50/p95)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 114 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.5, sum by (le, exported_job) (rate({__name__=~\"gen_ai_invoke_agent_duration(_seconds)?_bucket|copilot_chat_agent_invocation_duration(_seconds)?_bucket\"}[$__rate_interval])))",
-          "legendFormat": "p50 ({{exported_job}})"
-        },
-        {
-          "expr": "histogram_quantile(0.95, sum by (le, exported_job) (rate({__name__=~\"gen_ai_invoke_agent_duration(_seconds)?_bucket|copilot_chat_agent_invocation_duration(_seconds)?_bucket\"}[$__rate_interval])))",
-          "legendFormat": "p95 ({{exported_job}})"
-        }
-      ],
-      "fieldConfig": { "defaults": { "unit": "s" } }
-    },
-    {
-      "id": 19,
-      "title": "Model & tool calls per agent invocation (avg, CLI)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 114 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum(rate(gen_ai_invoke_agent_inference_calls_sum[$__rate_interval])) / sum(rate(gen_ai_invoke_agent_inference_calls_count[$__rate_interval]))",
-          "legendFormat": "model calls"
-        },
-        {
-          "expr": "sum(rate(gen_ai_invoke_agent_tool_calls_sum[$__rate_interval])) / sum(rate(gen_ai_invoke_agent_tool_calls_count[$__rate_interval]))",
-          "legendFormat": "tool calls"
-        }
-      ]
-    },
-    {
-      "id": 20,
-      "title": "Sandbox spawn latency p95 (CLI)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 122 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate({__name__=~\"github_copilot_sandbox_spawn_duration(_seconds)?_bucket\"}[$__rate_interval])))",
-          "legendFormat": "spawn latency"
-        }
-      ],
-      "fieldConfig": { "defaults": { "unit": "s" } }
-    },
-    {
-      "id": 21,
-      "title": "Sandbox operation transitions (CLI)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 122 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum(increase(github_copilot_sandbox_operation_count_total[$__rate_interval]))",
-          "legendFormat": "transitions"
-        }
-      ]
-    },
-    {
-      "id": 22,
-      "title": "Sandbox filesystem policy paths per decision (avg, CLI)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 122 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum(rate(github_copilot_sandbox_policy_path_count_sum[$__rate_interval])) / sum(rate(github_copilot_sandbox_policy_path_count_count[$__rate_interval]))",
-          "legendFormat": "paths per decision"
-        }
-      ]
-    },
-    {
-      "id": 23,
-      "title": "Chat sessions (VS Code)",
-      "type": "stat",
-      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 130 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        { "expr": "sum(increase(copilot_chat_session_count_total[$__range]))" }
-      ]
-    },
-    {
-      "id": 24,
-      "title": "Pull requests created (Chat)",
-      "type": "stat",
-      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 130 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        { "expr": "sum(increase(copilot_chat_pull_request_count_total[$__range]))" }
-      ]
-    },
-    {
-      "id": 25,
-      "title": "Chat time to first token (p95)",
-      "type": "stat",
-      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 130 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate({__name__=~\"copilot_chat_time_to_first_token(_seconds)?_bucket\"}[$__range])))"
-        }
-      ],
-      "fieldConfig": { "defaults": { "unit": "s" } }
-    },
-    {
-      "id": 26,
-      "title": "Chat edit decisions (accept/reject)",
-      "type": "piechart",
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 135 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum by (outcome) (increase(copilot_chat_chat_edit_outcome_count_total[$__range]))",
-          "legendFormat": "{{outcome}}"
-        }
-      ]
-    },
-    {
-      "id": 27,
-      "title": "Lines of code via Chat (added/removed)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 135 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum by (type) (increase(copilot_chat_lines_of_code_count_total[$__rate_interval]))",
-          "legendFormat": "{{type}}"
-        }
-      ]
-    },
-    {
-      "id": 28,
-      "title": "User feedback (Chat)",
-      "type": "piechart",
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 135 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum by (rating) (increase(copilot_chat_user_feedback_count_total[$__range]))",
-          "legendFormat": "{{rating}}"
-        }
-      ]
-    },
-    {
-      "id": 29,
-      "title": "Chat edit survival (4-gram / no-revert, avg)",
-      "type": "timeseries",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 143 },
-      "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "targets": [
-        {
-          "expr": "sum(rate(copilot_chat_edit_survival_four_gram_sum[$__rate_interval])) / sum(rate(copilot_chat_edit_survival_four_gram_count[$__rate_interval]))",
-          "legendFormat": "four_gram"
-        },
-        {
-          "expr": "sum(rate(copilot_chat_edit_survival_no_revert_sum[$__rate_interval])) / sum(rate(copilot_chat_edit_survival_no_revert_count[$__rate_interval]))",
-          "legendFormat": "no_revert"
-        }
-      ]
-    },
-    {
-      "id": 30,
-      "title": "AI credits per agent invocation (CLI, root and sub-agents; nano_aiu)",
-      "type": "table",
-      "description": "Each invoke_agent span (root and sub-agents) carries only its own chat calls' credits, so a run costs the SUM of its rows (the root row alone misses sub-agents). 1 AIU = 1e9 nano_aiu.",
+      "id": 100,
+      "type": "row",
+      "title": "Common (CLI + Chat) \u2014 AI credit budget and combined usage",
+      "collapsed": false,
       "gridPos": {
-        "h": 10,
+        "h": 1,
         "w": 24,
         "x": 0,
-        "y": 151
+        "y": 0
       },
-      "datasource": {
-        "type": "tempo",
-        "uid": "claude-tempo"
-      },
-      "targets": [
-        {
-          "queryType": "traceql",
-          "query": "{resource.service.name=\"github-copilot\" && name=~\"invoke_agent.*\" && span.github.copilot.nano_aiu > 0.0} | select(span.gen_ai.agent.name, span.github.copilot.nano_aiu)",
-          "tableType": "spans",
-          "spss": 100,
-          "limit": 50
-        }
-      ],
-      "transformations": [
-        {
-          "id": "calculateField",
-          "options": {
-            "mode": "binary",
-            "binary": { "left": "github.copilot.nano_aiu", "operator": "/", "right": "1000000000" },
-            "alias": "AI credits",
-            "replaceFields": false
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": { "github.copilot.nano_aiu": true, "Trace Service": true, "Trace Name": true, "Name": true, "service.name": true },
-            "indexByName": { "Start time": 0, "AI credits": 1 }
-          }
-        }
-      ],
-      "fieldConfig": { "defaults": { "decimals": 2 }, "overrides": [] }
+      "panels": []
     },
     {
       "id": 31,
-      "title": "AI credits used this month vs limit",
+      "title": "AI credits used this month vs limit (Copilot CLI data)",
       "type": "gauge",
       "gridPos": {
         "h": 8,
         "w": 6,
         "x": 0,
-        "y": 0
+        "y": 1
       },
-      "description": "Calendar month to date (panel ignores the dashboard time range). Limit = dashboard variable 'aiu_limit'. Counts CLI runs since the counter existed; a collector restart can drop the first run after it.",
+      "description": "Calendar month (UTC) to date, summed by scripts/credits-usage.py from the Copilot CLI's local session database (pushed every 5 min). Matches GitHub's usage page to within ~0.1% (3,571 vs 3,573 when checked) and is independent of collector restarts or when telemetry was enabled. Limit = dashboard variable 'aiu_limit'. Covers Copilot CLI sessions on this machine only.",
       "targets": [
         {
-          "expr": "((sum ((increase(github_copilot_aiu{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_aiu{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__range)))) or vector(0)) / $aiu_limit",
+          "expr": "(sum(copilot_log_aic) or vector(0)) / $aiu_limit",
+          "instant": true,
           "legendFormat": "used",
           "refId": "A"
         }
@@ -515,17 +97,17 @@
     },
     {
       "id": 32,
-      "title": "AI credits used (month)",
+      "title": "AI credits used (month, Copilot CLI data)",
       "type": "stat",
       "gridPos": {
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 0
+        "y": 1
       },
       "targets": [
         {
-          "expr": "(sum ((increase(github_copilot_aiu{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_aiu{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__range)))) or vector(0)",
+          "expr": "(sum(copilot_log_aic) or vector(0))",
           "instant": true,
           "refId": "A"
         }
@@ -545,17 +127,17 @@
     },
     {
       "id": 33,
-      "title": "AI credits remaining (month)",
+      "title": "AI credits remaining (month, Copilot CLI data)",
       "type": "stat",
       "gridPos": {
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 4
+        "y": 5
       },
       "targets": [
         {
-          "expr": "$aiu_limit - ((sum ((increase(github_copilot_aiu{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_aiu{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__range)))) or vector(0))",
+          "expr": "$aiu_limit - (sum(copilot_log_aic) or vector(0))",
           "instant": true,
           "refId": "A"
         }
@@ -583,137 +165,566 @@
       "timeFrom": "now/M"
     },
     {
-      "id": 34,
-      "title": "Cumulative AI credits this month (limit line)",
-      "type": "timeseries",
+      "id": 47,
+      "title": "AI credits per day (Copilot CLI data, UTC)",
+      "type": "barchart",
       "gridPos": {
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 0
-      },
-      "targets": [
-        {
-          "expr": "(sum ((increase(github_copilot_aiu{exported_instance=\"\"}[$__interval]) + (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__interval]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__interval))) or increase(github_copilot_aiu{exported_instance=\"\"}[$__interval]) or (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__interval]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__interval)))) or vector(0)",
-          "legendFormat": "used",
-          "refId": "A"
-        },
-        {
-          "expr": "vector($aiu_limit)",
-          "legendFormat": "limit",
-          "refId": "B"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "calculateField",
-          "options": {
-            "mode": "cumulativeFunctions",
-            "cumulative": {
-              "field": "used",
-              "reducer": "sum"
-            },
-            "alias": "used (cumulative)",
-            "replaceFields": false
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "used": true
-            }
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0,
-          "custom": {
-            "fillOpacity": 15,
-            "lineWidth": 2
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "limit"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    10,
-                    10
-                  ]
-                }
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
-              }
-            ]
-          }
-        ]
+        "y": 1
       },
       "datasource": {
         "type": "prometheus",
         "uid": "claude-prometheus"
       },
-      "timeFrom": "now/M"
+      "timeFrom": "now/M",
+      "description": "From scripts/credits-usage.py (CLI session database). Daily totals across models; days with no use are absent.",
+      "targets": [
+        {
+          "expr": "sum by (day) (copilot_log_aic)",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "day": "Day",
+              "Value": "AI credits"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Day"
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "xField": "Day",
+        "orientation": "auto",
+        "showValue": "auto",
+        "legend": {
+          "showLegend": false
+        },
+        "xTickLabelRotation": -45
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 48,
+      "title": "AI credits by model (month to date, Copilot CLI data)",
+      "type": "bargauge",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "timeFrom": "now/M",
+      "description": "From the CLI session database; same total as the top row. Includes sub-agent calls.",
+      "targets": [
+        {
+          "expr": "sort_desc(sum by (model) (copilot_log_aic))",
+          "instant": true,
+          "legendFormat": "{{model}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "namePlacement": "top",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 42,
+      "title": "AI credits by agent (month to date, Copilot CLI data)",
+      "type": "bargauge",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "description": "From the Copilot CLI's session database plus the session logs (scripts/credits-usage.py, pushed every 5 min); same total as the top row. Sub-agent calls are attributed to the sub-agent; calls on the main thread to the custom agent selected at that time ('main' = no custom agent selected).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "timeFrom": "now/M",
+      "targets": [
+        {
+          "expr": "sort_desc(sum by (agent) (copilot_db_agent_aic))",
+          "instant": true,
+          "legendFormat": "{{agent}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "minVizHeight": 10,
+        "minVizWidth": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 1,
+      "title": "Chat calls",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_count\", gen_ai_operation_name=\"chat\"}[$__range]))"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Agent invocations",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase({__name__=~\"gen_ai_invoke_agent_duration_seconds_count|copilot_chat_agent_invocation_duration_count\"}[$__range]))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Tool calls",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]))"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Total tokens",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "(sum(increase(gen_ai_client_inference_usage_input_tokens_total[$__range])) or vector(0)) + (sum(increase(gen_ai_client_inference_usage_output_tokens_total[$__range])) or vector(0)) + (sum(increase(gen_ai_client_token_usage_sum[$__range])) or vector(0))"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Token usage by type (output & reasoning on right axis)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (token_type, exported_job) (\n  label_replace(increase(gen_ai_client_inference_usage_input_tokens_total[$__rate_interval]), \"token_type\", \"input\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_inference_usage_output_tokens_total[$__rate_interval]), \"token_type\", \"output\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_inference_usage_cache_read_input_tokens_total[$__rate_interval]), \"token_type\", \"cache_read\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_inference_usage_cache_write_input_tokens_total[$__rate_interval]), \"token_type\", \"cache_write\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_inference_usage_reasoning_output_tokens_total[$__rate_interval]), \"token_type\", \"reasoning_output\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"input\"}[$__rate_interval]), \"token_type\", \"input\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"output\"}[$__rate_interval]), \"token_type\", \"output\", \"\", \"\")\n)",
+          "legendFormat": "{{token_type}} ({{exported_job}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 0,
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(output|reasoning_output) /"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "output / reasoning"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "title": "Avg chat latency by model",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (exported_job, gen_ai_request_model) (rate({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_sum\", gen_ai_operation_name=\"chat\"}[$__rate_interval])) / sum by (exported_job, gen_ai_request_model) (rate({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_count\", gen_ai_operation_name=\"chat\"}[$__rate_interval]))",
+          "legendFormat": "{{gen_ai_request_model}} ({{exported_job}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Chat calls by source",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (exported_job) (increase({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_count\", gen_ai_operation_name=\"chat\"}[$__rate_interval]))",
+          "legendFormat": "{{exported_job}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 20,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Chat latency percentiles (p50/p95)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le, exported_job) (rate({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_bucket\", gen_ai_operation_name=\"chat\"}[$__rate_interval])))",
+          "legendFormat": "p50 ({{exported_job}})"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, exported_job) (rate({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_bucket\", gen_ai_operation_name=\"chat\"}[$__rate_interval])))",
+          "legendFormat": "p95 ({{exported_job}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Tool calls by tool",
+      "type": "piechart",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (gen_ai_tool_name) (increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]))",
+          "legendFormat": "{{gen_ai_tool_name}}"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Tool call outcomes (success/failure)",
+      "type": "piechart",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (success) (increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]))",
+          "legendFormat": "{{success}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Agent turns per invocation (avg)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 48
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate({__name__=~\"github_copilot_agent_turn_count_sum|copilot_chat_agent_turn_count_sum\"}[$__rate_interval])) / sum(rate({__name__=~\"github_copilot_agent_turn_count_count|copilot_chat_agent_turn_count_count\"}[$__rate_interval]))"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Tool call latency p95 by tool",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 48
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, gen_ai_tool_name) (rate({__name__=~\"github_copilot_tool_call_duration(_seconds)?_bucket|copilot_chat_tool_call_duration(_seconds)?_bucket\"}[$__rate_interval])))",
+          "legendFormat": "{{gen_ai_tool_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "Agent invocation duration (p50/p95)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 56
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le, exported_job) (rate({__name__=~\"gen_ai_invoke_agent_duration(_seconds)?_bucket|copilot_chat_agent_invocation_duration(_seconds)?_bucket\"}[$__rate_interval])))",
+          "legendFormat": "p50 ({{exported_job}})"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, exported_job) (rate({__name__=~\"gen_ai_invoke_agent_duration(_seconds)?_bucket|copilot_chat_agent_invocation_duration(_seconds)?_bucket\"}[$__rate_interval])))",
+          "legendFormat": "p95 ({{exported_job}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      }
+    },
+    {
+      "id": 101,
+      "type": "row",
+      "title": "Copilot CLI \u2014 usage (month to date)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 64
+      },
+      "panels": []
     },
     {
       "id": 35,
       "title": "Model usage (month to date; tokens in millions)",
       "type": "table",
       "gridPos": {
-        "h": 9,
-        "w": 12,
+        "h": 7,
+        "w": 24,
         "x": 0,
-        "y": 8
+        "y": 65
       },
-      "description": "Per model: LLM calls and token types. Month to date, ignores the dashboard time range. Counts since the collector started aggregating Copilot CLI metrics.",
+      "description": "From the Copilot CLI's local session database via scripts/credits-usage.py (pushed every 5 min): complete for the calendar month (UTC) and unaffected by collector restarts. Input = uncached input; cache read/write are shown separately (the CLI reports them inside 'input'); reasoning is part of output. Covers Copilot CLI on this machine.",
       "targets": [
         {
-          "expr": "sum by (gen_ai_request_model) ((increase(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[$__range]) + (min_over_time(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[90d] offset $__range))) or increase(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[$__range]) or (min_over_time(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[90d] offset $__range)))",
+          "expr": "sum by (model) (copilot_db_model_calls)",
           "format": "table",
           "instant": true,
           "refId": "A"
         },
         {
-          "expr": "(sum by (gen_ai_request_model) ((increase(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[$__range]) + (min_over_time(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[90d] offset $__range))) or increase(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[$__range]) or (min_over_time(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[90d] offset $__range)))) / 1000000",
+          "expr": "sum by (model) (copilot_log_aic)",
           "format": "table",
           "instant": true,
           "refId": "B"
         },
         {
-          "expr": "(sum by (gen_ai_request_model) ((increase(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[$__range]) + (min_over_time(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[90d] offset $__range))) or increase(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[$__range]) or (min_over_time(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[90d] offset $__range)))) / 1000000",
+          "expr": "sum by (model) (copilot_db_model_tokens{type=\"input\"}) / 1000000",
           "format": "table",
           "instant": true,
           "refId": "C"
         },
         {
-          "expr": "(sum by (gen_ai_request_model) ((increase(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[$__range]) + (min_over_time(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[90d] offset $__range))) or increase(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[$__range]) or (min_over_time(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[90d] offset $__range)))) / 1000000",
+          "expr": "sum by (model) (copilot_db_model_tokens{type=\"cache_read\"}) / 1000000",
           "format": "table",
           "instant": true,
           "refId": "D"
         },
         {
-          "expr": "(sum by (gen_ai_request_model) ((increase(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[$__range]) + (min_over_time(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[90d] offset $__range))) or increase(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[$__range]) or (min_over_time(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[90d] offset $__range)))) / 1000000",
+          "expr": "sum by (model) (copilot_db_model_tokens{type=\"cache_write\"}) / 1000000",
           "format": "table",
           "instant": true,
           "refId": "E"
+        },
+        {
+          "expr": "sum by (model) (copilot_db_model_tokens{type=\"output\"}) / 1000000",
+          "format": "table",
+          "instant": true,
+          "refId": "F"
+        },
+        {
+          "expr": "sum by (model) (copilot_db_model_tokens{type=\"reasoning\"}) / 1000000",
+          "format": "table",
+          "instant": true,
+          "refId": "G"
         }
       ],
       "transformations": [
@@ -728,16 +739,37 @@
               "Time": true
             },
             "indexByName": {
-              "gen_ai_request_model": 0
+              "model": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6,
+              "Value #G": 7
             },
             "renameByName": {
-              "gen_ai_request_model": "Model",
+              "model": "Model",
               "Value #A": "Calls",
-              "Value #B": "Input (M tokens)",
-              "Value #C": "Output (M tokens)",
-              "Value #D": "Cache read (M tokens)",
-              "Value #E": "Reasoning (M tokens)"
+              "Value #B": "AI credits",
+              "Value #C": "Input (M)",
+              "Value #D": "Cache read (M)",
+              "Value #E": "Cache write (M)",
+              "Value #F": "Output (M)",
+              "Value #G": "Reasoning (M)"
             }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "AI credits",
+                "desc": true
+              }
+            ]
           }
         }
       ],
@@ -750,7 +782,7 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "/M tokens/"
+              "options": "/\\(M\\)/"
             },
             "properties": [
               {
@@ -766,12 +798,24 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "/Output|Reasoning/"
+              "options": "/Input|Output|Reasoning/"
             },
             "properties": [
               {
                 "id": "decimals",
                 "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "AI credits"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
               }
             ]
           }
@@ -788,10 +832,10 @@
       "title": "Tool calls by tool (month to date, top 15)",
       "type": "bargauge",
       "gridPos": {
-        "h": 9,
-        "w": 12,
-        "x": 12,
-        "y": 8
+        "h": 13,
+        "w": 24,
+        "x": 0,
+        "y": 72
       },
       "description": "'hashed' names are 64-hex tool identifiers (probably MCP/custom tools; the metrics carry no MCP server names).",
       "targets": [
@@ -834,7 +878,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 17
+        "y": 85
       },
       "targets": [
         {
@@ -879,7 +923,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 17
+        "y": 85
       },
       "targets": [
         {
@@ -925,7 +969,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 17
+        "y": 85
       },
       "description": "Metrics carry only the outcome, not the server name, so per-MCP-server usage isn't available.",
       "targets": [
@@ -949,6 +993,65 @@
       "timeFrom": "now/M"
     },
     {
+      "id": 43,
+      "title": "Agent invocations by agent (live telemetry, since 21 Dec)",
+      "type": "bargauge",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 93
+      },
+      "description": "Root and sub-agent invocations. Live telemetry only: counts from when the collector started aggregating (21 Dec) and can undercount after a collector restart, so it won't match the month totals above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "timeFrom": "now/M",
+      "targets": [
+        {
+          "expr": "sort_desc(sum by (gen_ai_agent_name) ((increase(github_copilot_agent_invocations{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_agent_invocations{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_agent_invocations{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_agent_invocations{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_agent_invocations{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_agent_invocations{exported_instance=\"\"}[90d] offset $__range))))",
+          "instant": true,
+          "legendFormat": "{{gen_ai_agent_name}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "minVizHeight": 10,
+        "minVizWidth": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 102,
+      "type": "row",
+      "title": "Copilot CLI \u2014 skills",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 103
+      },
+      "panels": []
+    },
+    {
       "id": 40,
       "title": "Skills used (cumulative, month to date)",
       "type": "bargauge",
@@ -956,7 +1059,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 25
+        "y": 104
       },
       "description": "Copilot CLI skill invocations by skill name (span attribute gen_ai.skill.name, counted in the collector). Counts only uses since the counter was added (2026-12-21 10:13); older uses appear only in the trace table. A collector restart can make this undercount: the counter restarts from 0 and, if it doesn't drop below its old value, Prometheus can't see the reset.",
       "datasource": {
@@ -1000,7 +1103,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 25
+        "y": 104
       },
       "description": "Individual skill invocations from Tempo (keeps 24h). Long-term counts are in the panel on the left.",
       "datasource": {
@@ -1034,74 +1137,106 @@
       ]
     },
     {
-      "id": 42,
-      "title": "AI credits by agent (month to date)",
-      "type": "bargauge",
+      "id": 45,
+      "title": "Skill usage from session logs (month to date; tool calls + SKILL.md reads)",
+      "type": "table",
       "gridPos": {
-        "h": 8,
-        "w": 8,
+        "h": 9,
+        "w": 14,
         "x": 0,
-        "y": 33
+        "y": 112
       },
-      "description": "Credits per agent incl. sub-agents ('main' = runs without a custom agent). '(before agent tracking)' = credits counted by the earlier root-span-only counter, which excluded sub-agents.",
       "datasource": {
         "type": "prometheus",
         "uid": "claude-prometheus"
       },
-      "timeFrom": "now/M",
+      "description": "From scripts/skill-usage.py (local session logs, pushed every 5 min). 'Skill tool' = calls to the skill tool (also counted by the collector); 'File reads' = SKILL.md read directly with view/bash, invisible to telemetry.",
       "targets": [
         {
-          "expr": "sort_desc(label_replace(sum by (gen_ai_agent_name) ((increase(github_copilot_aiu{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_aiu{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__range))), \"gen_ai_agent_name\", \"(before agent tracking)\", \"gen_ai_agent_name\", \"^$\"))",
+          "expr": "sum by (skill) (copilot_skill_uses)",
+          "format": "table",
           "instant": true,
-          "legendFormat": "{{gen_ai_agent_name}}",
           "refId": "A"
+        },
+        {
+          "expr": "sum by (skill) (copilot_skill_uses{kind=\"tool\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "B"
+        },
+        {
+          "expr": "sum by (skill) (copilot_skill_uses{kind=\"file\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "C"
         }
       ],
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "namePlacement": "top",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
         },
-        "text": {
-          "titleSize": 13,
-          "valueSize": 22
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "skill": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3
+            },
+            "renameByName": {
+              "skill": "Skill",
+              "Value #A": "Total uses",
+              "Value #B": "Skill tool",
+              "Value #C": "File reads"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Total uses",
+                "desc": true
+              }
+            ]
+          }
         }
-      },
+      ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 1,
-          "min": 0
+          "decimals": 0,
+          "unit": "none"
         },
         "overrides": []
       }
     },
     {
-      "id": 43,
-      "title": "Agent invocations by agent (month to date)",
+      "id": 46,
+      "title": "Skill uses by agent (month to date)",
       "type": "bargauge",
       "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 33
+        "h": 9,
+        "w": 10,
+        "x": 14,
+        "y": 112
       },
-      "description": "Root and sub-agent invocations.",
       "datasource": {
         "type": "prometheus",
         "uid": "claude-prometheus"
       },
-      "timeFrom": "now/M",
+      "description": "Includes sub-agents (attributed via agentId in the session logs). 'main' = the top-level agent.",
       "targets": [
         {
-          "expr": "sort_desc(sum by (gen_ai_agent_name) ((increase(github_copilot_agent_invocations{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_agent_invocations{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_agent_invocations{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_agent_invocations{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_agent_invocations{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_agent_invocations{exported_instance=\"\"}[90d] offset $__range))))",
+          "expr": "sort_desc(sum by (agent) (copilot_skill_uses))",
           "instant": true,
-          "legendFormat": "{{gen_ai_agent_name}}",
+          "legendFormat": "{{agent}}",
           "refId": "A"
         }
       ],
@@ -1115,10 +1250,6 @@
             "lastNotNull"
           ],
           "values": false
-        },
-        "text": {
-          "titleSize": 13,
-          "valueSize": 22
         }
       },
       "fieldConfig": {
@@ -1130,52 +1261,451 @@
       }
     },
     {
-      "id": 44,
-      "title": "AI credits by model (month to date)",
-      "type": "bargauge",
+      "id": 103,
+      "type": "row",
+      "title": "Copilot CLI \u2014 traces",
+      "collapsed": false,
       "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 33
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 121
       },
-      "description": "From chat spans; same total as credits by agent.",
+      "panels": []
+    },
+    {
+      "id": 30,
+      "title": "AI credits per agent invocation (CLI, root and sub-agents; nano_aiu)",
+      "type": "table",
+      "description": "Each invoke_agent span (root and sub-agents) carries only its own chat calls' credits, so a run costs the SUM of its rows (the root row alone misses sub-agents). 1 AIU = 1e9 nano_aiu.",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 122
+      },
       "datasource": {
-        "type": "prometheus",
-        "uid": "claude-prometheus"
+        "type": "tempo",
+        "uid": "claude-tempo"
       },
-      "timeFrom": "now/M",
       "targets": [
         {
-          "expr": "sort_desc(sum by (gen_ai_request_model) ((increase(github_copilot_model_aiu{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_model_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_model_aiu{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_model_aiu{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_model_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_model_aiu{exported_instance=\"\"}[90d] offset $__range))))",
-          "instant": true,
-          "legendFormat": "{{gen_ai_request_model}}",
-          "refId": "A"
+          "queryType": "traceql",
+          "query": "{resource.service.name=\"github-copilot\" && name=~\"invoke_agent.*\" && span.github.copilot.nano_aiu > 0.0} | select(span.gen_ai.agent.name, span.github.copilot.nano_aiu)",
+          "tableType": "spans",
+          "spss": 100,
+          "limit": 50
         }
       ],
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "namePlacement": "top",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
+      "transformations": [
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "binary": {
+              "left": "github.copilot.nano_aiu",
+              "operator": "/",
+              "right": "1000000000"
+            },
+            "alias": "AI credits",
+            "replaceFields": false
+          }
         },
-        "text": {
-          "titleSize": 13,
-          "valueSize": 22
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "github.copilot.nano_aiu": true,
+              "Trace Service": true,
+              "Trace Name": true,
+              "Name": true,
+              "service.name": true
+            },
+            "indexByName": {
+              "Start time": 0,
+              "AI credits": 1
+            }
+          }
         }
-      },
+      ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 1,
-          "min": 0
+          "decimals": 2
         },
         "overrides": []
       }
+    },
+    {
+      "id": 11,
+      "title": "Recent Copilot CLI traces (no logs signal \u2014 traces are the closest equivalent)",
+      "type": "table",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 132
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "claude-tempo"
+      },
+      "targets": [
+        {
+          "queryType": "traceql",
+          "query": "{resource.service.name=\"github-copilot\"}",
+          "tableType": "traces",
+          "limit": 20
+        }
+      ]
+    },
+    {
+      "id": 104,
+      "type": "row",
+      "title": "Copilot CLI \u2014 performance and internals",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 142
+      },
+      "panels": [
+        {
+          "id": 7,
+          "title": "Lines of code (added/removed) \u2014 CLI only",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 143
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(github_copilot_code_lines_added_total[$__rate_interval]))",
+              "legendFormat": "added"
+            },
+            {
+              "expr": "sum(increase(github_copilot_code_lines_removed_total[$__rate_interval]))",
+              "legendFormat": "removed"
+            }
+          ]
+        },
+        {
+          "id": 17,
+          "title": "Streaming latency p95 (CLI): time to first chunk / per output chunk",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 143
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, sum by (le) (rate({__name__=~\"gen_ai_client_inference_time_to_first_chunk(_seconds)?_bucket\"}[$__rate_interval])))",
+              "legendFormat": "time to first chunk"
+            },
+            {
+              "expr": "histogram_quantile(0.95, sum by (le) (rate({__name__=~\"gen_ai_client_inference_time_per_output_chunk(_seconds)?_bucket\"}[$__rate_interval])))",
+              "legendFormat": "time per output chunk"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            }
+          }
+        },
+        {
+          "id": 19,
+          "title": "Model & tool calls per agent invocation (avg, CLI)",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 151
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum(rate(gen_ai_invoke_agent_inference_calls_sum[$__rate_interval])) / sum(rate(gen_ai_invoke_agent_inference_calls_count[$__rate_interval]))",
+              "legendFormat": "model calls"
+            },
+            {
+              "expr": "sum(rate(gen_ai_invoke_agent_tool_calls_sum[$__rate_interval])) / sum(rate(gen_ai_invoke_agent_tool_calls_count[$__rate_interval]))",
+              "legendFormat": "tool calls"
+            }
+          ]
+        },
+        {
+          "id": 20,
+          "title": "Sandbox spawn latency p95 (CLI)",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 0,
+            "y": 159
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, sum by (le) (rate({__name__=~\"github_copilot_sandbox_spawn_duration(_seconds)?_bucket\"}[$__rate_interval])))",
+              "legendFormat": "spawn latency"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            }
+          }
+        },
+        {
+          "id": 21,
+          "title": "Sandbox operation transitions (CLI)",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 8,
+            "y": 159
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(github_copilot_sandbox_operation_count_total[$__rate_interval]))",
+              "legendFormat": "transitions"
+            }
+          ]
+        },
+        {
+          "id": 22,
+          "title": "Sandbox filesystem policy paths per decision (avg, CLI)",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 16,
+            "y": 159
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum(rate(github_copilot_sandbox_policy_path_count_sum[$__rate_interval])) / sum(rate(github_copilot_sandbox_policy_path_count_count[$__rate_interval]))",
+              "legendFormat": "paths per decision"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 105,
+      "type": "row",
+      "title": "VS Code Chat (no data unless Chat telemetry is sent)",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 167
+      },
+      "panels": [
+        {
+          "id": 23,
+          "title": "Chat sessions (VS Code)",
+          "type": "stat",
+          "gridPos": {
+            "h": 5,
+            "w": 8,
+            "x": 0,
+            "y": 168
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(copilot_chat_session_count_total[$__range]))"
+            }
+          ]
+        },
+        {
+          "id": 24,
+          "title": "Pull requests created (Chat)",
+          "type": "stat",
+          "gridPos": {
+            "h": 5,
+            "w": 8,
+            "x": 8,
+            "y": 168
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(copilot_chat_pull_request_count_total[$__range]))"
+            }
+          ]
+        },
+        {
+          "id": 25,
+          "title": "Chat time to first token (p95)",
+          "type": "stat",
+          "gridPos": {
+            "h": 5,
+            "w": 8,
+            "x": 16,
+            "y": 168
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, sum by (le) (rate({__name__=~\"copilot_chat_time_to_first_token(_seconds)?_bucket\"}[$__range])))"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            }
+          }
+        },
+        {
+          "id": 26,
+          "title": "Chat edit decisions (accept/reject)",
+          "type": "piechart",
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 0,
+            "y": 173
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum by (outcome) (increase(copilot_chat_chat_edit_outcome_count_total[$__range]))",
+              "legendFormat": "{{outcome}}"
+            }
+          ]
+        },
+        {
+          "id": 27,
+          "title": "Lines of code via Chat (added/removed)",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 8,
+            "y": 173
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum by (type) (increase(copilot_chat_lines_of_code_count_total[$__rate_interval]))",
+              "legendFormat": "{{type}}"
+            }
+          ]
+        },
+        {
+          "id": 28,
+          "title": "User feedback (Chat)",
+          "type": "piechart",
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 16,
+            "y": 173
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum by (rating) (increase(copilot_chat_user_feedback_count_total[$__range]))",
+              "legendFormat": "{{rating}}"
+            }
+          ]
+        },
+        {
+          "id": 29,
+          "title": "Chat edit survival (4-gram / no-revert, avg)",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 181
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "claude-prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum(rate(copilot_chat_edit_survival_four_gram_sum[$__rate_interval])) / sum(rate(copilot_chat_edit_survival_four_gram_count[$__rate_interval]))",
+              "legendFormat": "four_gram"
+            },
+            {
+              "expr": "sum(rate(copilot_chat_edit_survival_no_revert_sum[$__rate_interval])) / sum(rate(copilot_chat_edit_survival_no_revert_count[$__rate_interval]))",
+              "legendFormat": "no_revert"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "title": "Recent Copilot Chat events (VS Code only \u2014 CLI emits no logs)",
+          "type": "logs",
+          "gridPos": {
+            "h": 10,
+            "w": 24,
+            "x": 0,
+            "y": 189
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "claude-loki"
+          },
+          "targets": [
+            {
+              "expr": "{service_name=\"copilot-chat\"}"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

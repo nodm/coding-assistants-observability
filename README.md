@@ -18,6 +18,7 @@ Copilot Chat ─┘        (:4317 grpc,       ├──▶ Loki       (logs)
 ```
 
 - **otel-collector** — the only ingestion point (the **contrib** image, needed for the `signaltometrics` connector). Receives OTLP over gRPC (4317), HTTP (4318) and TLS HTTP (4319, Copilot CLI) and fans out to the three backends. It also derives the `github_copilot_aiu` counter from Copilot CLI traces (see *Monthly AI credit tracking*).
+- **Pushgateway** (`127.0.0.1:9091`) — receives the skill-usage counts pushed by `scripts/skill-usage.py` (see Skills); Prometheus scrapes it.
 - **Prometheus** (`:9090`) — scrapes the collector's `/metrics` endpoint (exposed internally on :8889) every 15s. Stores all numeric metrics (cost, tokens, durations, counts); retention is **90 days** (default 15d can't cover a monthly total).
 - **Loki** (`:3100`) — receives logs/events natively over OTLP (`/otlp` endpoint). Only Claude Code and Copilot Chat emit this signal; **Copilot CLI does not** (see Known Limitations).
 - **Tempo** (`:3200`) — receives traces natively over OTLP. All three tools emit traces; Claude Code's are beta and require `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1` plus `OTEL_TRACES_EXPORTER=otlp`.
@@ -44,6 +45,7 @@ tempo.yaml                # Tempo single-binary config
 scripts/
   gen-certs.sh                   # local CA + server cert for the :4319 TLS receiver
   observability-stack.service    # systemd user unit: start the stack at boot
+  skill-usage.py                 # skill usage report from local Copilot session logs
 grafana/provisioning/
   datasources/datasources.yaml   # Prometheus, Loki, Tempo datasources
   dashboards/dashboards.yaml     # tells Grafana where to find dashboard JSON
@@ -202,13 +204,37 @@ Metrics/logs/traces/dashboards survive `podman-compose down`, container removal,
 
 ## Model / tool / MCP statistics
 
-The month-to-date panels (model table with tokens in millions, tool bars, built-in vs hashed pie, failed tools, MCP connections) ignore the dashboard time range. Their queries use `increase()` **plus the first value of any label set that didn't exist before the range** (`min_over_time unless last_over_time(... offset $__range)`), because Prometheus' `increase()` otherwise misses the first report of a new series (e.g. the first run that uses a new model or MCP tool). The collector doesn't emit counter start times (`_created`), so Prometheus' zero-ingestion can't be used instead. They only count Copilot CLI activity since the collector began aggregating its metrics (`metrics/copilot`). Copilot metrics don't name MCP servers: `github_copilot_mcp_server_connection_count_total` has only an `outcome` label, and non-built-in tool names appear as 64-hex hashes (`<hash>/<hash>`), shown as `hashed abcd1234…/ef567890…` and treated here as probably-MCP/custom tools. Per-MCP-server usage isn't available from this telemetry.
+**The model usage table (calls, AI credits, tokens in millions) is not telemetry:** it comes from the Copilot CLI's session database via `scripts/credits-usage.py` (`copilot_db_model_calls`, `copilot_db_model_tokens{type}`, `copilot_log_aic`), so it covers the whole month and isn't affected by collector restarts. The CLI reports cache reads/writes inside its `input` count; the table splits them out (Input = uncached). The remaining month-to-date panels (tool bars, built-in vs hashed pie, failed tools, MCP connections) ignore the dashboard time range. Their queries use `increase()` **plus the first value of any label set that didn't exist before the range** (`min_over_time unless last_over_time(... offset $__range)`), because Prometheus' `increase()` otherwise misses the first report of a new series (e.g. the first run that uses a new model or MCP tool). The collector doesn't emit counter start times (`_created`), so Prometheus' zero-ingestion can't be used instead. They only count Copilot CLI activity since the collector began aggregating its metrics (`metrics/copilot`). Copilot metrics don't name MCP servers: `github_copilot_mcp_server_connection_count_total` has only an `outcome` label, and non-built-in tool names appear as 64-hex hashes (`<hash>/<hash>`), shown as `hashed abcd1234…/ef567890…` and treated here as probably-MCP/custom tools. Per-MCP-server usage isn't available from this telemetry.
 
 ### Skills
 
 Skill invocations are visible: the `skill` tool's spans carry `gen_ai.skill.name`. The collector counts them into `github_copilot_skill_calls{gen_ai_skill_name=...}` (month-to-date bar panel; same first-sample-safe `increase()` query as the other month panels, but it can still undercount after a collector restart: the counter restarts at 0 and, if it hasn't dropped below its old value, Prometheus can't see the reset. Large counters (credits) recover; small ones (skills) may not) and Tempo shows the individual uses for the last 24h. Skill content/arguments aren't captured (content capture is off). Skills used before the counter existed aren't counted.
 
+**Skills read as files aren't in telemetry.** Agents also use skills by reading `.../skills/<name>/SKILL.md` directly with `view`/`bash`; telemetry shows only a generic tool call (arguments aren't exported), so the dashboard undercounts skill use. `scripts/skill-usage.py` counts both kinds (and per agent, including sub-agents) from the local session logs in `~/.copilot/session-state/*/events.jsonl`:
+
+```bash
+scripts/skill-usage.py                      # month to date
+scripts/skill-usage.py --since 2026-12-01   # or --json for machine-readable output
+```
+
+It reads local files only and prints skill names and counts, never prompts or file contents. Session logs go back further than the dashboard counter, so its totals are higher.
+
+**In Grafana:** the "Skill usage from session logs" table and "Skill uses by agent" bars show the same counts. A systemd user timer runs `skill-usage.py --push` every 5 minutes and sends them to a Pushgateway container (`localhost:9091`), which Prometheus scrapes as `copilot_skill_uses{skill,kind,agent}` (month to date, replaced on each push; `kind` is `tool` or `file`). Install the timer once:
+
+```bash
+cp scripts/skill-usage.service scripts/skill-usage.timer ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now skill-usage.timer
+```
+
+The panels are only as fresh as the last run (up to 5 minutes old) and show nothing if the timer isn't installed.
+
+## Dashboard layout
+
+The dashboard is grouped into collapsible rows: **Common (CLI + Chat)** (the AI credit budget at the top, then panels whose queries combine both sources, split by `exported_job`), **Copilot CLI** (usage, skills, traces, and a collapsed "performance and internals" row) and **VS Code Chat** (collapsed; empty unless Chat telemetry is sent). The credit budget sits in the first row because the limit is account-wide, but its data comes from the Copilot CLI only (see below).
+
 ## Monthly AI credit tracking
+
+**The top row (gauge, used, remaining) comes from the Copilot CLI's local session data, not telemetry.** `scripts/credits-usage.py` sums `total_nano_aiu` (1 AIC = 1e9) from the `assistant_usage_events` table of `~/.copilot/session-store.db` (opened read-only), per UTC day and model, and a timer pushes it every 5 minutes (same Pushgateway and timer as the skill usage, `copilot_log_aic{day,model}`). Checked against GitHub's usage page: 3,571 AIC here vs 3,573 there. (`--source logs` sums the `session.usage_record` events in `~/.copilot/session-state/*/events.jsonl` instead; some sessions lose a few records there, about 2.5% lower, so it is only a fallback.) Unlike the live counters below, it is not reset by collector restarts or reboots and covers days before telemetry was enabled. Run `scripts/credits-usage.py` for a terminal summary. It covers Copilot CLI sessions on this machine only (not VS Code chat or other machines), so keep an eye on GitHub's own figure. Credits by model and by agent come from the same source and add up to the same total: sub-agent calls are attributed via the agent ids in the session logs, and main-thread calls to the custom agent selected at that time (`main` if none). The live per-agent/per-model counters described next stay as a real-time view and only count from when telemetry was enabled (and can undercount after a collector restart).
 
 GitHub bills Copilot in AI credits (AIC). The CLI puts them on spans as `github.copilot.nano_aiu` (1 AIC = 1e9). **Every `invoke_agent` span (the root and each sub-agent started through the `task` tool) carries only the credits of its own chat calls**, and each `chat` span carries its own too. So a run's cost is the sum over all its `invoke_agent` spans (= the sum over its `chat` spans); the root span alone misses sub-agents (e.g. 10.3 of an 86.8-credit run). The collector's `signaltometrics` connector therefore counts credits on every `invoke_agent` span as `github_copilot_aiu{gen_ai_agent_name}` (plain runs without a custom agent get `main`), invocations as `github_copilot_agent_invocations`, and credits by model from chat spans as `github_copilot_model_aiu` (same total; never add the two credit metrics). Checked against the CLI's own "Session: N AIC used": summing a session's chat spans matched it exactly. The top row of the dashboard shows month-to-date credits against the limit (default 3900, the `aiu_limit` variable); per-agent, per-model and invocation bars sit below the model/tool/skill panels. Credits counted before agent names existed show as `(before agent tracking)` and exclude sub-agents.
 
