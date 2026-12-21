@@ -1,0 +1,13 @@
+[Unit]
+Description=Coding assistants observability stack (podman-compose)
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=%h/projects/coding-assistants-observability
+ExecStart=/usr/bin/podman-compose up -d
+ExecStop=/usr/bin/podman-compose stop
+
+[Install]
+WantedBy=default.target

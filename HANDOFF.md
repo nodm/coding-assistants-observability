@@ -23,3 +23,8 @@
 - Dashboard top row: gauge/used/remaining/cumulative panels, calendar month to date, limit = textbox variable `aiu_limit` (3900 AIC/user/month, from the user).
 - Known limits: counter starts at first run after (re)start, so `increase()` misses that run's credits (undercount, small). Runs before this change aren't counted. Early test series carry an `exported_instance` label; queries filter `exported_instance=""`.
 - Copilot's own `AI Credits` line / GitHub billing page is the source of truth.
+
+## Always-on setup (added)
+- `scripts/observability-stack.service` (copied to `~/.config/systemd/user/`, enabled) runs `podman-compose up -d` at boot; `loginctl enable-linger` is on. Stock `podman-restart.service` ignores `unless-stopped`, hence the unit.
+- `~/.bashrc` `copilot` wrapper checks `:4319`, starts the stack if down, warns if still down.
+- NOT done (Windows side, user's call): `.wslconfig` `vmIdleTimeout=-1` (unreliable per WSL issues #13291/#40363) and a logon task `wsl.exe -d <distro> --exec sleep infinity` to keep the VM alive. Test: `wsl --shutdown`, restart, close all terminals 10 min, `curl -k https://localhost:4319`.
