@@ -17,8 +17,8 @@ Copilot Chat ─┘        (:4317 grpc,       ├──▶ Loki       (logs)
                                           (dashboards, pre-provisioned)
 ```
 
-- **otel-collector** — the only ingestion point. Receives OTLP over gRPC (4317) and HTTP (4318) from all three tools, fans out to the three backends.
-- **Prometheus** (`:9090`) — scrapes the collector's `/metrics` endpoint (exposed internally on :8889) every 15s. Stores all numeric metrics (cost, tokens, durations, counts).
+- **otel-collector** — the only ingestion point (the **contrib** image, needed for the `signaltometrics` connector). Receives OTLP over gRPC (4317), HTTP (4318) and TLS HTTP (4319, Copilot CLI) and fans out to the three backends. It also derives the `github_copilot_aiu` counter from Copilot CLI traces (see *Monthly AI credit tracking*).
+- **Prometheus** (`:9090`) — scrapes the collector's `/metrics` endpoint (exposed internally on :8889) every 15s. Stores all numeric metrics (cost, tokens, durations, counts); retention is **90 days** (default 15d can't cover a monthly total).
 - **Loki** (`:3100`) — receives logs/events natively over OTLP (`/otlp` endpoint). Only Claude Code and Copilot Chat emit this signal; **Copilot CLI does not** (see Known Limitations).
 - **Tempo** (`:3200`) — receives traces natively over OTLP. All three tools emit traces; Claude Code's are beta and require `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1` plus `OTEL_TRACES_EXPORTER=otlp`.
 - **Grafana** (`:3000`) — three dashboards, auto-provisioned from the JSON files in this repo. Anonymous access enabled (Editor role) since everything is bound to `127.0.0.1` only.
@@ -31,7 +31,7 @@ All ports are bound to `127.0.0.1` — nothing is reachable from outside your ma
 |---|---|
 | **Claude Code Usage** | Cost, sessions, commits, PRs, token usage, lines of code, tool-edit decisions (accept/reject, by source/language), active time, MCP connection health, API errors, hook/plugin activity, live event log, recent traces |
 | **Claude Code - Session Analysis** | Per-session drill-down: a leaderboard table of all sessions (project, cost/tokens/active time/LOC/commits/PRs) to pick a session from, then a `$session_id`-scoped view — working directory/repo identity, token/cost/active-time breakdowns, tool-decision mix, tool latency (p95) and call volume by tool, that session's traces, and its raw event log |
-| **GitHub Copilot Usage** | Chat calls, agent invocations, tool calls, token usage, latency (avg + p50/p95), lines of code (CLI and Chat), tool outcomes, MCP connections, tool-call latency, CLI streaming latency (time to first/per-output chunk), agent invocation duration (p50/p95), model/tool calls per invocation, CLI sandbox spawn latency and operation transitions, Chat sessions/PRs/edit decisions/edit survival/user feedback, CLI traces table, Chat event log |
+| **GitHub Copilot Usage** | **Monthly AI credits vs limit (gauge, used, remaining, cumulative chart)**, AI credits per CLI run, Chat calls, agent invocations, tool calls, token usage, latency (avg + p50/p95), lines of code (CLI and Chat), tool outcomes, MCP connections, tool-call latency, CLI streaming latency (time to first/per-output chunk), agent invocation duration (p50/p95), model/tool calls per invocation, CLI sandbox spawn latency and operation transitions, Chat sessions/PRs/edit decisions/edit survival/user feedback, CLI traces table, Chat event log |
 | **AI Assistant Overview** | Side-by-side comparison across all three tools: cost, input/output/cache/total tokens, sessions/invocations |
 
 ## Repo contents
@@ -41,6 +41,9 @@ compose.yaml              # the whole stack
 otel-collector.yaml       # collector config (receivers/exporters/pipelines)
 prometheus.yml            # scrape config
 tempo.yaml                # Tempo single-binary config
+scripts/
+  gen-certs.sh                   # local CA + server cert for the :4319 TLS receiver
+  observability-stack.service    # systemd user unit: start the stack at boot
 grafana/provisioning/
   datasources/datasources.yaml   # Prometheus, Loki, Tempo datasources
   dashboards/dashboards.yaml     # tells Grafana where to find dashboard JSON
@@ -117,7 +120,7 @@ One-time, per machine (before `podman-compose up -d`; `certs/` is gitignored):
 ./scripts/gen-certs.sh     # local CA + localhost server cert in ./certs
 ```
 
-Then in `~/.zshrc` (use the absolute path to this repo's `certs/ca.pem`):
+Then in your shell profile (`~/.zshrc` / `~/.bashrc`; use the absolute path to this repo's `certs/ca.pem`). A **function wrapper** scoped to `copilot` is preferable to global exports, so other OTel-aware tools aren't affected; see *Always-on setup* for a version that also checks the collector. Plain exports:
 
 ```bash
 export OTEL_EXPORTER_OTLP_ENDPOINT=https://localhost:4319
@@ -178,7 +181,7 @@ curl -sG 'http://localhost:3100/loki/api/v1/label/service_name/values'
 - **The Loki datasource does not support `$__rate_interval` at all** — it errors with "not a valid duration string." Use `$__interval` for Loki's `count_over_time()` queries (no staleness problem there since it counts raw log lines, not polled samples).
 - **The new CLI panels (tool latency, streaming, agent invocation duration, model/tool calls per invocation, sandbox spawn latency/operation transitions/policy paths) are built from metric names and units listed in `copilot help monitoring`, not verified against live data.** Specifically unconfirmed: whether `gen_ai.invoke_agent.inference_calls`/`.tool_calls` and `github.copilot.sandbox.policy.path.count` carry a `_seconds` suffix or any suffix at all (CLI docs list them as unit-less histograms, unlike the explicitly `(histogram, seconds)` metrics); and whether `github.copilot.sandbox.operation.count` carries a label worth grouping by (its panel currently just sums total transitions). Check these three panels first if the row looks empty or flat.
 - **The new VS Code Copilot Chat panels (sessions, PRs created, time to first token, edit decisions, lines of code, user feedback, edit survival) use metric and label names from the VS Code docs' literal metric list, not verified against live data.** The metric names themselves (`copilot_chat.session.count`, `copilot_chat.chat_edit.outcome.count`, `copilot_chat.lines_of_code.count`, `copilot_chat.user.feedback.count`, `copilot_chat.edit.survival.four_gram`/`.no_revert`, `copilot_chat.time_to_first_token`) are documented verbatim; the **label names** on them (`outcome`, `type`, `rating`) are a guess by analogy to Claude Code's and Copilot CLI's established label conventions — check these three panels (edit decisions, lines of code, user feedback) if they render with no legend breakdown.
-- **The "Recent Copilot CLI traces" table panel (Tempo, TraceQL) was never fully confirmed to render.** I hit an unresolved "unsupported query type" error testing it via Grafana's API directly; the underlying Tempo data is solid (verified via Tempo's native API), but if that specific panel shows an error in your browser, it needs further debugging.
+- **Tempo trace panels ("Recent Copilot CLI traces", "AI credits per agent run") render in the browser** (checked at 7d and 30d ranges). Calling Grafana's `/api/ds/query` directly returns "unsupported query type: traceql" even for working panels, so test them in a browser. Tempo rejects searches wider than 7 days with HTTP 400 by default; `tempo.yaml` sets `query_frontend.search.max_duration: 0s`. Tempo keeps traces only 24h (`block_retention`), so these tables show the last day; long-term numbers come from Prometheus. In TraceQL, compare the `nano_aiu` double with `> 0.0` — `> 0` matches nothing.
 - **Claude Code's "sessions" and the other tools' "invocations" aren't quite the same concept** — the Overview dashboard's session/invocation comparison is directional, not a precise apples-to-apples count.
 - **Token totals differ in what they include per tool** unless you specifically use the Overview dashboard's Input/Output/Cache/Total breakdown — a naive "total tokens" sum can silently include or exclude cache tokens depending on the source.
 - **The "Claude Code - Session Analysis" dashboard was built without a live stack to test against** (no containers were running at the time). It assumes: the collector's Prometheus exporter sanitizes the `session.id` resource attribute to a `session_id` label (standard OTel Collector behavior, same pattern as the existing `exported_job` rename); Loki's OTLP receiver exposes `session_id` and `duration_ms` as structured metadata queryable via `| session_id="..."` and `| unwrap duration_ms` (same style as the existing `event_name` filters); and Tempo's TraceQL accepts the unscoped `.session.id` attribute selector. Verify the leaderboard table's `merge` transform renders correctly and the Loki `unwrap` latency panel returns data before relying on either. The leaderboard's "Project" column and the "Session identity" panel carry the same assumption for `vcs.repository.name` → `vcs_repository_name` (metrics) and `workspace.host_paths`/`vcs_repository_name` as Loki structured-metadata fields reachable via `| keep`.
@@ -191,7 +194,39 @@ curl -sG 'http://localhost:3100/loki/api/v1/label/service_name/values'
 
 ## Data persistence
 
-Metrics/logs/traces/dashboards survive `podman-compose down`, container removal, and full laptop reboots — they live in named volumes (`prometheus-data`, `loki-data`, `tempo-data`, `grafana-data`) on disk, independent of container lifecycle. They are **only** destroyed by `podman-compose down -v` or an explicit `podman volume rm`. Containers themselves do **not** auto-start after a reboot — run `podman-compose up -d` again each time (or set up a systemd/Quadlet unit if you want that automated).
+Metrics/logs/traces/dashboards survive `podman-compose down`, container removal, and full laptop reboots — they live in named volumes (`prometheus-data`, `loki-data`, `tempo-data`, `grafana-data`) on disk, independent of container lifecycle. They are **only** destroyed by `podman-compose down -v` or an explicit `podman volume rm`. Containers auto-start only if you set up the systemd unit below (the stock `podman-restart.service` ignores `unless-stopped`); otherwise run `podman-compose up -d` after a reboot.
+
+## Monthly AI credit tracking
+
+GitHub bills Copilot in AI credits (AIC). The CLI puts them on spans as `github.copilot.nano_aiu` (1 AIC = 1e9), on the root `invoke_agent` span **and** its child `chat` span (same value; summing both double-counts). Tempo only keeps 24h, so the collector's `signaltometrics` connector turns root-span credits into the Prometheus counter `github_copilot_aiu`, which feeds the dashboard's top row (calendar month to date; the limit is the `aiu_limit` dashboard variable, default 3900).
+
+Caveats: it's an estimate (GitHub's billing page is the source of truth); runs made while the stack is down aren't counted; the first run after a collector restart is missed (a new counter has no earlier sample for `increase()`); history before the connector was added isn't counted. In the connector config, OTTL `conditions` entries are OR'd, so keep it a single `and` condition. Queries filter `exported_instance=""` to ignore per-process series from early testing.
+
+## Always-on setup (WSL2 + rootless Podman)
+
+```bash
+loginctl enable-linger $USER
+cp scripts/observability-stack.service ~/.config/systemd/user/   # assumes repo at ~/projects/coding-assistants-observability; edit WorkingDirectory otherwise
+systemctl --user daemon-reload && systemctl --user enable --now observability-stack.service
+```
+
+Needs `systemd=true` in `/etc/wsl.conf`. WSL itself may still shut down when idle: on the Windows side try `vmIdleTimeout=-1` under `[wsl2]` in `.wslconfig` (reported unreliable, see microsoft/WSL#13291, #40363) and/or a logon task running `wsl.exe -d <distro> --exec sleep infinity`. Verify with `wsl --shutdown`, restart, close all terminals for 10 minutes, then `curl -k https://localhost:4319`.
+
+Optional wrapper that starts the stack and warns when the collector is down (runs made then are lost):
+
+```bash
+copilot() {
+  local repo=$HOME/projects/coding-assistants-observability up='timeout 1 bash -c "</dev/tcp/127.0.0.1/4319"'
+  if ! eval "$up" 2>/dev/null; then
+    echo "[otel] collector down, starting the stack..." >&2
+    (cd "$repo" && podman-compose up -d >/dev/null 2>&1)
+    for _ in {1..10}; do eval "$up" 2>/dev/null && break; sleep 1; done
+    eval "$up" 2>/dev/null || echo "[otel] WARNING: stack still down; this run will NOT be counted" >&2
+  fi
+  OTEL_EXPORTER_OTLP_ENDPOINT=https://localhost:4319 OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
+  OTEL_EXPORTER_OTLP_CERTIFICATE=$repo/certs/ca.pem command copilot "$@"
+}
+```
 
 ## Maintenance
 
@@ -203,4 +238,4 @@ podman logs -f claude-otel-local   # debug the collector
 podman logs -f claude-grafana      # debug Grafana
 ```
 
-Image versions are pinned in `compose.yaml` (otelcol 0.160.0, Prometheus v3.0.1, Loki 3.3.2, Tempo 2.6.1, Grafana 11.4.0) for reproducibility — bump them deliberately, not via `:latest`.
+Image versions are pinned in `compose.yaml` (otelcol-contrib 0.160.0, Prometheus v3.0.1, Loki 3.3.2, Tempo 2.6.1, Grafana 11.4.0) for reproducibility — bump them deliberately, not via `:latest`.
