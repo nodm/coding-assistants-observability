@@ -397,6 +397,30 @@
           "legendFormat": "no_revert"
         }
       ]
+    },
+    {
+      "id": 30,
+      "title": "AI credits per agent run (CLI, root invoke_agent span; nano_aiu)",
+      "type": "table",
+      "description": "github.copilot.nano_aiu is set on the root invoke_agent span only; summing child spans double-counts. 1 AIU = 1e9 nano_aiu.",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 110
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "claude-tempo"
+      },
+      "targets": [
+        {
+          "queryType": "traceql",
+          "query": "{resource.service.name=\"github-copilot\" && name=~\"invoke_agent.*\" && span.github.copilot.nano_aiu > 0} | select(span.github.copilot.nano_aiu)",
+          "tableType": "spans",
+          "limit": 50
+        }
+      ]
     }
   ]
 }

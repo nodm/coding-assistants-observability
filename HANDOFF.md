@@ -5,22 +5,14 @@
 - Added TLS OTLP/HTTP receiver `:4319` (`otlp/tls`), `scripts/gen-certs.sh`, compose mounts, README section.
 - Claude Code / VS Code unchanged (`:4318`).
 
-## To do on work laptop (WSL2)
-1. Clone in WSL fs (`~/`), not `/mnt/c`.
-2. `./scripts/gen-certs.sh && podman-compose up -d` (certs/ is gitignored).
-3. In shell profile of whichever env runs `copilot`:
-   ```
-   export OTEL_EXPORTER_OTLP_ENDPOINT=https://localhost:4319
-   export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-   export OTEL_EXPORTER_OTLP_CERTIFICATE=<abs path>/certs/ca.pem
-   ```
-4. Verify: `curl --cacert certs/ca.pem -X POST -H 'content-type: application/json' -d '{}' https://localhost:4319/v1/traces`, run `copilot -p hi`, `podman logs claude-otel-local`.
-5. If nothing arrives: `OTEL_LOG_LEVEL=ALL`; check managed `telemetry` policy overriding env vars.
-6. If collector can't read `server.key` (rootless podman): `podman unshare chown 10001 certs/server.key`.
+## Verified (2026-12-21, WSL2)
+- certs generated, stack up, TLS curl returns 200, `copilot -p hi` with the 3 env vars lands traces + metrics (`service.name=github-copilot`) in Tempo/Prometheus.
+- Real metrics: `gen_ai_client_inference_usage_{input,output,cache_read_input,cache_write_input,reasoning_output}_tokens_total`, `gen_ai_client_*_duration*`, `gen_ai_invoke_agent_*`, `github_copilot_{tool_call,code_lines,mcp_server_connection,sandbox_*}`. Cache/reasoning tokens already covered by the existing token panel.
+- AIU is a span attribute only (no metric): added panel 30 (TraceQL table of root `invoke_agent` spans with `nano_aiu`).
+- Prometheus `:8889` is not published to the host; query via `localhost:9090`.
 
-## Next (after data flows)
-- Check real metric names (`curl localhost:8889/metrics | grep -E 'gen_ai|github_copilot'`).
-- Add panels to `github-copilot.json`: AIU (`github.copilot.nano_aiu`, root `invoke_agent` span only; summing double-counts), cache/reasoning tokens, `gen_ai.client.*` metrics.
+## Remaining
+- Put the 3 env vars in your shell profile (not done; user-level change).
 - Keep content capture off (`OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` unset).
-- Local only; no Azure export (decided). Azure article's dashboards are KQL, not reusable.
-- Optional: WSL section in README.
+- Local only; no Azure export (decided).
+- Optional: WSL section in README; rootless podman key perms (`podman unshare chown 10001 certs/server.key`) were not needed here.
