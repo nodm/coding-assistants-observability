@@ -665,7 +665,7 @@
     },
     {
       "id": 35,
-      "title": "Model usage (month to date)",
+      "title": "Model usage (month to date; tokens in millions)",
       "type": "table",
       "gridPos": {
         "h": 9,
@@ -676,31 +676,31 @@
       "description": "Per model: LLM calls and token types. Month to date, ignores the dashboard time range. Counts since the collector started aggregating Copilot CLI metrics.",
       "targets": [
         {
-          "expr": "sum by (gen_ai_request_model) (increase(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[$__range]))",
+          "expr": "sum by (gen_ai_request_model) ((increase(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[$__range]) + (min_over_time(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[90d] offset $__range))) or increase(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[$__range]) or (min_over_time(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_duration_seconds_count{exported_instance=\"\"}[90d] offset $__range)))",
           "format": "table",
           "instant": true,
           "refId": "A"
         },
         {
-          "expr": "sum by (gen_ai_request_model) (increase(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[$__range]))",
+          "expr": "(sum by (gen_ai_request_model) ((increase(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[$__range]) + (min_over_time(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[90d] offset $__range))) or increase(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[$__range]) or (min_over_time(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_input_tokens_total{exported_instance=\"\"}[90d] offset $__range)))) / 1000000",
           "format": "table",
           "instant": true,
           "refId": "B"
         },
         {
-          "expr": "sum by (gen_ai_request_model) (increase(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[$__range]))",
+          "expr": "(sum by (gen_ai_request_model) ((increase(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[$__range]) + (min_over_time(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[90d] offset $__range))) or increase(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[$__range]) or (min_over_time(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_output_tokens_total{exported_instance=\"\"}[90d] offset $__range)))) / 1000000",
           "format": "table",
           "instant": true,
           "refId": "C"
         },
         {
-          "expr": "sum by (gen_ai_request_model) (increase(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[$__range]))",
+          "expr": "(sum by (gen_ai_request_model) ((increase(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[$__range]) + (min_over_time(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[90d] offset $__range))) or increase(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[$__range]) or (min_over_time(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_cache_read_input_tokens_total{exported_instance=\"\"}[90d] offset $__range)))) / 1000000",
           "format": "table",
           "instant": true,
           "refId": "D"
         },
         {
-          "expr": "sum by (gen_ai_request_model) (increase(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[$__range]))",
+          "expr": "(sum by (gen_ai_request_model) ((increase(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[$__range]) + (min_over_time(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[90d] offset $__range))) or increase(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[$__range]) or (min_over_time(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[$__range]) unless last_over_time(gen_ai_client_inference_usage_reasoning_output_tokens_total{exported_instance=\"\"}[90d] offset $__range)))) / 1000000",
           "format": "table",
           "instant": true,
           "refId": "E"
@@ -723,10 +723,10 @@
             "renameByName": {
               "gen_ai_request_model": "Model",
               "Value #A": "Calls",
-              "Value #B": "Input tokens",
-              "Value #C": "Output tokens",
-              "Value #D": "Cache read tokens",
-              "Value #E": "Reasoning tokens"
+              "Value #B": "Input (M tokens)",
+              "Value #C": "Output (M tokens)",
+              "Value #D": "Cache read (M tokens)",
+              "Value #E": "Reasoning (M tokens)"
             }
           }
         }
@@ -736,7 +736,36 @@
           "decimals": 0,
           "unit": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/M tokens/"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "unit",
+                "value": "suffix: M"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/Output|Reasoning/"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          }
+        ]
       },
       "datasource": {
         "type": "prometheus",
@@ -757,7 +786,7 @@
       "description": "'hashed' names are 64-hex tool identifiers (probably MCP/custom tools; the metrics carry no MCP server names).",
       "targets": [
         {
-          "expr": "topk(15, label_replace(label_replace(sum by (gen_ai_tool_name) (increase(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range])), \"tool\", \"$1\", \"gen_ai_tool_name\", \"(.*)\"), \"tool\", \"hashed $1\u2026/$2\u2026\", \"gen_ai_tool_name\", \"^([0-9a-f]{8})[0-9a-f]{56}/([0-9a-f]{8})[0-9a-f]{56}$\"))",
+          "expr": "topk(15, label_replace(label_replace(sum by (gen_ai_tool_name) ((increase(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[90d] offset $__range))), \"tool\", \"$1\", \"gen_ai_tool_name\", \"(.*)\"), \"tool\", \"hashed $1\u2026/$2\u2026\", \"gen_ai_tool_name\", \"^([0-9a-f]{8})[0-9a-f]{56}/([0-9a-f]{8})[0-9a-f]{56}$\"))",
           "instant": true,
           "legendFormat": "{{tool}}",
           "refId": "A"
@@ -799,13 +828,13 @@
       },
       "targets": [
         {
-          "expr": "sum(increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[$__range]))",
+          "expr": "sum ((increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[90d] offset $__range)))",
           "instant": true,
           "legendFormat": "built-in",
           "refId": "A"
         },
         {
-          "expr": "sum(increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[$__range]))",
+          "expr": "sum ((increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[90d] offset $__range)))",
           "instant": true,
           "legendFormat": "hashed (MCP/custom)",
           "refId": "B"
@@ -844,7 +873,7 @@
       },
       "targets": [
         {
-          "expr": "topk(10, label_replace(label_replace(sum by (gen_ai_tool_name) (increase(github_copilot_tool_call_count_total{success=\"false\",exported_instance=\"\"}[$__range])), \"tool\", \"$1\", \"gen_ai_tool_name\", \"(.*)\"), \"tool\", \"hashed $1\u2026/$2\u2026\", \"gen_ai_tool_name\", \"^([0-9a-f]{8})[0-9a-f]{56}/([0-9a-f]{8})[0-9a-f]{56}$\"))",
+          "expr": "topk(10, label_replace(label_replace(sum by (gen_ai_tool_name) ((increase(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[90d] offset $__range))), \"tool\", \"$1\", \"gen_ai_tool_name\", \"(.*)\"), \"tool\", \"hashed $1\u2026/$2\u2026\", \"gen_ai_tool_name\", \"^([0-9a-f]{8})[0-9a-f]{56}/([0-9a-f]{8})[0-9a-f]{56}$\"))",
           "instant": true,
           "legendFormat": "{{tool}}",
           "refId": "A"
@@ -891,7 +920,7 @@
       "description": "Metrics carry only the outcome, not the server name, so per-MCP-server usage isn't available.",
       "targets": [
         {
-          "expr": "sum by (outcome) (increase(github_copilot_mcp_server_connection_count_total{exported_instance=\"\"}[$__range]))",
+          "expr": "sum by (outcome) ((increase(github_copilot_mcp_server_connection_count_total{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_mcp_server_connection_count_total{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_mcp_server_connection_count_total{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_mcp_server_connection_count_total{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_mcp_server_connection_count_total{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_mcp_server_connection_count_total{exported_instance=\"\"}[90d] offset $__range)))",
           "instant": true,
           "legendFormat": "{{outcome}}",
           "refId": "A"
