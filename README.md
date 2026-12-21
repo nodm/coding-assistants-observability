@@ -31,7 +31,7 @@ All ports are bound to `127.0.0.1` — nothing is reachable from outside your ma
 |---|---|
 | **Claude Code Usage** | Cost, sessions, commits, PRs, token usage, lines of code, tool-edit decisions (accept/reject, by source/language), active time, MCP connection health, API errors, hook/plugin activity, live event log, recent traces |
 | **Claude Code - Session Analysis** | Per-session drill-down: a leaderboard table of all sessions (project, cost/tokens/active time/LOC/commits/PRs) to pick a session from, then a `$session_id`-scoped view — working directory/repo identity, token/cost/active-time breakdowns, tool-decision mix, tool latency (p95) and call volume by tool, that session's traces, and its raw event log |
-| **GitHub Copilot Usage** | **Monthly AI credits vs limit (gauge, used, remaining, cumulative chart)**, AI credits per CLI run, Chat calls, agent invocations, tool calls, token usage, latency (avg + p50/p95), lines of code (CLI and Chat), tool outcomes, MCP connections, tool-call latency, CLI streaming latency (time to first/per-output chunk), agent invocation duration (p50/p95), model/tool calls per invocation, CLI sandbox spawn latency and operation transitions, Chat sessions/PRs/edit decisions/edit survival/user feedback, CLI traces table, Chat event log |
+| **GitHub Copilot Usage** | **Monthly AI credits vs limit (gauge, used, remaining, cumulative chart)**, **month-to-date model usage table (calls, token types), tool calls and failures by tool, built-in vs hashed (MCP/custom) tools, MCP connections**, AI credits per CLI run, Chat calls, agent invocations, tool calls, token usage, latency (avg + p50/p95), lines of code (CLI and Chat), tool outcomes, MCP connections, tool-call latency, CLI streaming latency (time to first/per-output chunk), agent invocation duration (p50/p95), model/tool calls per invocation, CLI sandbox spawn latency and operation transitions, Chat sessions/PRs/edit decisions/edit survival/user feedback, CLI traces table, Chat event log |
 | **AI Assistant Overview** | Side-by-side comparison across all three tools: cost, input/output/cache/total tokens, sessions/invocations |
 
 ## Repo contents
@@ -196,6 +196,10 @@ curl -sG 'http://localhost:3100/loki/api/v1/label/service_name/values'
 ## Data persistence
 
 Metrics/logs/traces/dashboards survive `podman-compose down`, container removal, and full laptop reboots — they live in named volumes (`prometheus-data`, `loki-data`, `tempo-data`, `grafana-data`) on disk, independent of container lifecycle. They are **only** destroyed by `podman-compose down -v` or an explicit `podman volume rm`. Containers auto-start only if you set up the systemd unit below (the stock `podman-restart.service` ignores `unless-stopped`); otherwise run `podman-compose up -d` after a reboot.
+
+## Model / tool / MCP statistics
+
+The month-to-date panels (model table, tool bars, built-in vs hashed pie, failed tools, MCP connections) ignore the dashboard time range and only count Copilot CLI activity since the collector began aggregating its metrics (`metrics/copilot`). Copilot metrics don't name MCP servers: `github_copilot_mcp_server_connection_count_total` has only an `outcome` label, and non-built-in tool names appear as 64-hex hashes (`<hash>/<hash>`), shown as `hashed abcd1234…/ef567890…` and treated here as probably-MCP/custom tools. Per-MCP-server usage isn't available from this telemetry.
 
 ## Monthly AI credit tracking
 
