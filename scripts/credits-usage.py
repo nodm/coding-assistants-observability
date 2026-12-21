@@ -60,10 +60,40 @@ def scan(directory, since):
     return agg, len(files)
 
 
-def scan_db(path, since):
-    """Return ({(day, model): AIC}, {model: {calls, input, cache_read, cache_write, output, reasoning}})."""
+def agent_names(directory):
+    """From the session logs: {agent_id: sub-agent name} and {session: [(timestamp, root agent name)]}."""
+    subs, roots = {}, collections.defaultdict(list)
+    for path in glob.glob(os.path.join(directory, "*", "events.jsonl")):
+        sid = os.path.basename(os.path.dirname(path))
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if '"subagent.started"' not in line and '"subagent.selected"' not in line:
+                    continue
+                try:
+                    r = json.loads(line)
+                    name = r["data"].get("agentName")
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    continue
+                if not name:
+                    continue
+                if r.get("type") == "subagent.started" and r.get("agentId"):
+                    subs[r["agentId"]] = name
+                elif r.get("type") == "subagent.selected" and not r.get("agentId"):
+                    roots[sid].append((r.get("timestamp") or "", name))
+    for v in roots.values():
+        v.sort()
+    return subs, roots
+
+
+def scan_db(path, since, directory=None):
+    """Return ({(day, model): AIC}, {model: token stats}, {agent: AIC}).
+
+    Agent: calls made by a sub-agent carry its agent_id (name from the logs' subagent.started); the rest belong to
+    the main thread, named after the custom agent selected at that time (subagent.selected), else 'main'."""
     agg = collections.Counter()
     models = {}
+    agents = collections.Counter()
+    subs, roots = agent_names(directory) if directory else ({}, {})
     con = sqlite3.connect("file:%s?mode=ro" % path, uri=True, timeout=10)
     try:
         for day, model, nano in con.execute(
@@ -80,12 +110,25 @@ def scan_db(path, since):
             # input_tokens includes cache reads and writes; split them out so the types don't overlap
             models[model] = {"calls": calls, "input": max(inp - cr - cw, 0), "cache_read": cr,
                              "cache_write": cw, "output": out, "reasoning": rs}
+        for sid, aid, ts, nano in con.execute(
+                "SELECT session_id, agent_id, created_at, total_nano_aiu FROM assistant_usage_events "
+                "WHERE created_at >= ? AND total_nano_aiu IS NOT NULL", (since,)):
+            if aid:
+                name = subs.get(aid, "(unknown sub-agent)")
+            else:
+                name = "main"
+                for t, n in roots.get(sid, ()):
+                    if t <= ts:
+                        name = n
+                    else:
+                        break
+            agents[name] += nano / 1e9
     finally:
         con.close()
-    return agg, models
+    return agg, models, agents
 
 
-def push(url, agg, n_files, models=None):
+def push(url, agg, n_files, models=None, agents=None):
     lines = ["# TYPE copilot_log_aic gauge"]
     for (day, model), v in sorted(agg.items()):
         lines.append('copilot_log_aic{day="%s",model="%s"} %.4f' % (day, esc(model), v))
@@ -97,6 +140,10 @@ def push(url, agg, n_files, models=None):
         for m, v in sorted(models.items()):
             for t in ("input", "cache_read", "cache_write", "output", "reasoning"):
                 lines.append('copilot_db_model_tokens{model="%s",type="%s"} %d' % (esc(m), t, v[t]))
+    if agents:
+        lines.append("# TYPE copilot_db_agent_aic gauge")
+        for a, v in sorted(agents.items()):
+            lines.append('copilot_db_agent_aic{agent="%s"} %.4f' % (esc(a), v))
     lines += ["# TYPE copilot_log_scan_timestamp_seconds gauge", "copilot_log_scan_timestamp_seconds %d" % time.time()]
     req = urllib.request.Request(url.rstrip("/") + "/metrics/job/copilot_credit_logs",
                                  data=("\n".join(lines) + "\n").encode(), method="PUT",
@@ -115,11 +162,11 @@ def main():
     ap.add_argument("--push", metavar="URL")
     a = ap.parse_args()
     if a.source == "db" and os.path.exists(a.db):
-        (agg, models), n = scan_db(a.db, a.since), 1
+        (agg, models, agents), n = scan_db(a.db, a.since, a.dir), 1
     else:
-        (agg, n), models = scan(a.dir, a.since), None
+        (agg, n), models, agents = scan(a.dir, a.since), None, None
     if a.push:
-        return push(a.push, agg, n, models)
+        return push(a.push, agg, n, models, agents)
     total = sum(agg.values())
     print(f"AI credits since {a.since} ({"database" if a.source == "db" and os.path.exists(a.db) else str(n) + " session logs"}): {total:.2f} of {a.limit:g} ({100 * total / a.limit:.1f}%)\n")
     days, mdl = collections.Counter(), collections.Counter()
@@ -131,6 +178,10 @@ def main():
     print()
     for m, v in mdl.most_common():
         print(f"  {m:<20} {v:8.1f} AIC")
+    if agents:
+        print()
+        for g, v in agents.most_common():
+            print(f"  agent {g:<22} {v:8.1f} AIC")
 
 
 if __name__ == "__main__":

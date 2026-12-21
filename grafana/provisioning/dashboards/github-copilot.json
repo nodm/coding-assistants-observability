@@ -3,7 +3,7 @@
   "title": "GitHub Copilot Usage",
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "refresh": "30s",
   "templating": {
     "list": [
@@ -165,105 +165,14 @@
       "timeFrom": "now/M"
     },
     {
-      "id": 34,
-      "title": "Cumulative AI credits this month (live telemetry; limit line)",
-      "type": "timeseries",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 1
-      },
-      "targets": [
-        {
-          "expr": "(sum ((increase(github_copilot_aiu{exported_instance=\"\"}[$__interval]) + (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__interval]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__interval))) or increase(github_copilot_aiu{exported_instance=\"\"}[$__interval]) or (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__interval]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__interval)))) or vector(0)",
-          "legendFormat": "used",
-          "refId": "A"
-        },
-        {
-          "expr": "vector($aiu_limit)",
-          "legendFormat": "limit",
-          "refId": "B"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "calculateField",
-          "options": {
-            "mode": "cumulativeFunctions",
-            "cumulative": {
-              "field": "used",
-              "reducer": "sum"
-            },
-            "alias": "used (cumulative)",
-            "replaceFields": false
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "used": true
-            }
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0,
-          "custom": {
-            "fillOpacity": 15,
-            "lineWidth": 2
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "limit"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    10,
-                    10
-                  ]
-                }
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
-              }
-            ]
-          }
-        ]
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "claude-prometheus"
-      },
-      "timeFrom": "now/M"
-    },
-    {
       "id": 47,
       "title": "AI credits per day (Copilot CLI data, UTC)",
       "type": "barchart",
       "gridPos": {
         "h": 8,
-        "w": 14,
-        "x": 0,
-        "y": 9
+        "w": 12,
+        "x": 12,
+        "y": 1
       },
       "datasource": {
         "type": "prometheus",
@@ -330,9 +239,9 @@
       "title": "AI credits by model (month to date, Copilot CLI data)",
       "type": "bargauge",
       "gridPos": {
-        "h": 8,
-        "w": 10,
-        "x": 14,
+        "h": 10,
+        "w": 12,
+        "x": 0,
         "y": 9
       },
       "datasource": {
@@ -370,6 +279,52 @@
       }
     },
     {
+      "id": 42,
+      "title": "AI credits by agent (month to date, Copilot CLI data)",
+      "type": "bargauge",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "description": "From the Copilot CLI's session database plus the session logs (scripts/credits-usage.py, pushed every 5 min); same total as the top row. Sub-agent calls are attributed to the sub-agent; calls on the main thread to the custom agent selected at that time ('main' = no custom agent selected).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "timeFrom": "now/M",
+      "targets": [
+        {
+          "expr": "sort_desc(sum by (agent) (copilot_db_agent_aic))",
+          "instant": true,
+          "legendFormat": "{{agent}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "minVizHeight": 10,
+        "minVizWidth": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
       "id": 1,
       "title": "Chat calls",
       "type": "stat",
@@ -377,7 +332,7 @@
         "h": 5,
         "w": 6,
         "x": 0,
-        "y": 17
+        "y": 19
       },
       "datasource": {
         "type": "prometheus",
@@ -397,7 +352,7 @@
         "h": 5,
         "w": 6,
         "x": 6,
-        "y": 17
+        "y": 19
       },
       "datasource": {
         "type": "prometheus",
@@ -417,7 +372,7 @@
         "h": 5,
         "w": 6,
         "x": 12,
-        "y": 17
+        "y": 19
       },
       "datasource": {
         "type": "prometheus",
@@ -437,7 +392,7 @@
         "h": 5,
         "w": 6,
         "x": 18,
-        "y": 17
+        "y": 19
       },
       "datasource": {
         "type": "prometheus",
@@ -457,7 +412,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 22
+        "y": 24
       },
       "datasource": {
         "type": "prometheus",
@@ -507,7 +462,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 22
+        "y": 24
       },
       "datasource": {
         "type": "prometheus",
@@ -533,7 +488,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 30
+        "y": 32
       },
       "datasource": {
         "type": "prometheus",
@@ -564,7 +519,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 30
+        "y": 32
       },
       "datasource": {
         "type": "prometheus",
@@ -594,7 +549,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 38
+        "y": 40
       },
       "datasource": {
         "type": "prometheus",
@@ -615,7 +570,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 38
+        "y": 40
       },
       "datasource": {
         "type": "prometheus",
@@ -636,7 +591,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 46
+        "y": 48
       },
       "datasource": {
         "type": "prometheus",
@@ -656,7 +611,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 46
+        "y": 48
       },
       "datasource": {
         "type": "prometheus",
@@ -682,7 +637,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 54
+        "y": 56
       },
       "datasource": {
         "type": "prometheus",
@@ -713,7 +668,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 62
+        "y": 64
       },
       "panels": []
     },
@@ -725,7 +680,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 63
+        "y": 65
       },
       "description": "From the Copilot CLI's local session database via scripts/credits-usage.py (pushed every 5 min): complete for the calendar month (UTC) and unaffected by collector restarts. Input = uncached input; cache read/write are shown separately (the CLI reports them inside 'input'); reasoning is part of output. Covers Copilot CLI on this machine.",
       "targets": [
@@ -880,7 +835,7 @@
         "h": 13,
         "w": 24,
         "x": 0,
-        "y": 70
+        "y": 72
       },
       "description": "'hashed' names are 64-hex tool identifiers (probably MCP/custom tools; the metrics carry no MCP server names).",
       "targets": [
@@ -923,7 +878,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 83
+        "y": 85
       },
       "targets": [
         {
@@ -968,7 +923,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 83
+        "y": 85
       },
       "targets": [
         {
@@ -1014,7 +969,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 83
+        "y": 85
       },
       "description": "Metrics carry only the outcome, not the server name, so per-MCP-server usage isn't available.",
       "targets": [
@@ -1038,64 +993,16 @@
       "timeFrom": "now/M"
     },
     {
-      "id": 42,
-      "title": "AI credits by agent (month to date)",
-      "type": "bargauge",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 0,
-        "y": 91
-      },
-      "description": "Credits per agent incl. sub-agents ('main' = runs without a custom agent). '(before agent tracking)' = credits counted by the earlier root-span-only counter, which excluded sub-agents.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "claude-prometheus"
-      },
-      "timeFrom": "now/M",
-      "targets": [
-        {
-          "expr": "sort_desc(label_replace(sum by (gen_ai_agent_name) ((increase(github_copilot_aiu{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_aiu{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_aiu{exported_instance=\"\"}[90d] offset $__range))), \"gen_ai_agent_name\", \"(before agent tracking)\", \"gen_ai_agent_name\", \"^$\"))",
-          "instant": true,
-          "legendFormat": "{{gen_ai_agent_name}}",
-          "refId": "A"
-        }
-      ],
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "namePlacement": "top",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "text": {
-          "titleSize": 13,
-          "valueSize": 22
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 1,
-          "min": 0
-        },
-        "overrides": []
-      }
-    },
-    {
       "id": 43,
-      "title": "Agent invocations by agent (month to date)",
+      "title": "Agent invocations by agent (live telemetry, since 21 Dec)",
       "type": "bargauge",
       "gridPos": {
         "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 91
+        "w": 12,
+        "x": 0,
+        "y": 93
       },
-      "description": "Root and sub-agent invocations.",
+      "description": "Root and sub-agent invocations. Live telemetry only: counts from when the collector started aggregating (21 Dec) and can undercount after a collector restart, so it won't match the month totals above.",
       "datasource": {
         "type": "prometheus",
         "uid": "claude-prometheus"
@@ -1134,54 +1041,6 @@
       }
     },
     {
-      "id": 44,
-      "title": "AI credits by model (month to date)",
-      "type": "bargauge",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 91
-      },
-      "description": "From chat spans; same total as credits by agent.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "claude-prometheus"
-      },
-      "timeFrom": "now/M",
-      "targets": [
-        {
-          "expr": "sort_desc(sum by (gen_ai_request_model) ((increase(github_copilot_model_aiu{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_model_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_model_aiu{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_model_aiu{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_model_aiu{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_model_aiu{exported_instance=\"\"}[90d] offset $__range))))",
-          "instant": true,
-          "legendFormat": "{{gen_ai_request_model}}",
-          "refId": "A"
-        }
-      ],
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "namePlacement": "top",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "text": {
-          "titleSize": 13,
-          "valueSize": 22
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 1,
-          "min": 0
-        },
-        "overrides": []
-      }
-    },
-    {
       "id": 102,
       "type": "row",
       "title": "Copilot CLI \u2014 skills",
@@ -1190,7 +1049,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 99
+        "y": 101
       },
       "panels": []
     },
@@ -1202,7 +1061,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 100
+        "y": 102
       },
       "description": "Copilot CLI skill invocations by skill name (span attribute gen_ai.skill.name, counted in the collector). Counts only uses since the counter was added (2026-12-21 10:13); older uses appear only in the trace table. A collector restart can make this undercount: the counter restarts from 0 and, if it doesn't drop below its old value, Prometheus can't see the reset.",
       "datasource": {
@@ -1246,7 +1105,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 100
+        "y": 102
       },
       "description": "Individual skill invocations from Tempo (keeps 24h). Long-term counts are in the panel on the left.",
       "datasource": {
@@ -1287,7 +1146,7 @@
         "h": 9,
         "w": 14,
         "x": 0,
-        "y": 108
+        "y": 110
       },
       "datasource": {
         "type": "prometheus",
@@ -1368,7 +1227,7 @@
         "h": 9,
         "w": 10,
         "x": 14,
-        "y": 108
+        "y": 110
       },
       "datasource": {
         "type": "prometheus",
@@ -1412,7 +1271,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 117
+        "y": 119
       },
       "panels": []
     },
@@ -1425,7 +1284,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 118
+        "y": 120
       },
       "datasource": {
         "type": "tempo",
@@ -1486,7 +1345,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 128
+        "y": 130
       },
       "datasource": {
         "type": "tempo",
@@ -1510,7 +1369,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 138
+        "y": 140
       },
       "panels": [
         {
@@ -1521,7 +1380,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 139
+            "y": 141
           },
           "datasource": {
             "type": "prometheus",
@@ -1546,7 +1405,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 139
+            "y": 141
           },
           "datasource": {
             "type": "prometheus",
@@ -1576,7 +1435,7 @@
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 147
+            "y": 149
           },
           "datasource": {
             "type": "prometheus",
@@ -1601,7 +1460,7 @@
             "h": 8,
             "w": 8,
             "x": 0,
-            "y": 155
+            "y": 157
           },
           "datasource": {
             "type": "prometheus",
@@ -1627,7 +1486,7 @@
             "h": 8,
             "w": 8,
             "x": 8,
-            "y": 155
+            "y": 157
           },
           "datasource": {
             "type": "prometheus",
@@ -1648,7 +1507,7 @@
             "h": 8,
             "w": 8,
             "x": 16,
-            "y": 155
+            "y": 157
           },
           "datasource": {
             "type": "prometheus",
@@ -1672,7 +1531,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 163
+        "y": 165
       },
       "panels": [
         {
@@ -1683,7 +1542,7 @@
             "h": 5,
             "w": 8,
             "x": 0,
-            "y": 164
+            "y": 166
           },
           "datasource": {
             "type": "prometheus",
@@ -1703,7 +1562,7 @@
             "h": 5,
             "w": 8,
             "x": 8,
-            "y": 164
+            "y": 166
           },
           "datasource": {
             "type": "prometheus",
@@ -1723,7 +1582,7 @@
             "h": 5,
             "w": 8,
             "x": 16,
-            "y": 164
+            "y": 166
           },
           "datasource": {
             "type": "prometheus",
@@ -1748,7 +1607,7 @@
             "h": 8,
             "w": 8,
             "x": 0,
-            "y": 169
+            "y": 171
           },
           "datasource": {
             "type": "prometheus",
@@ -1769,7 +1628,7 @@
             "h": 8,
             "w": 8,
             "x": 8,
-            "y": 169
+            "y": 171
           },
           "datasource": {
             "type": "prometheus",
@@ -1790,7 +1649,7 @@
             "h": 8,
             "w": 8,
             "x": 16,
-            "y": 169
+            "y": 171
           },
           "datasource": {
             "type": "prometheus",
@@ -1811,7 +1670,7 @@
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 177
+            "y": 179
           },
           "datasource": {
             "type": "prometheus",
@@ -1836,7 +1695,7 @@
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 185
+            "y": 187
           },
           "datasource": {
             "type": "loki",
