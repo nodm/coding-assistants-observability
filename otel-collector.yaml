@@ -21,10 +21,11 @@ processors:
 
   # Copilot CLI: every process reports under its own service.instance.id and its counters just sit at
   # their final value, so increase()/rate() see a flat line. Turn them into deltas per process, drop the
-  # instance id, and re-accumulate into one long-lived series. (initial_value: keep counts a new
-  # process's first report; the default would drop it.)
+  # instance id, and re-accumulate into one long-lived series. initial_value: auto counts the first
+  # report of a process that started after the collector did (one-shot runs) and drops it for processes
+  # already running when the collector (re)started, so their earlier totals aren't re-added.
   cumulativetodelta/copilot:
-    initial_value: keep
+    initial_value: auto
   transform/copilot_drop_instance:
     metric_statements:
       - context: resource
@@ -60,6 +61,17 @@ connectors:
           - 'name == "invoke_agent" and attributes["github.copilot.nano_aiu"] != nil'
         sum:
           value: attributes["github.copilot.nano_aiu"] / 1000000000.0
+      - name: github.copilot.skill.calls
+        description: Copilot CLI skill invocations by skill name
+        unit: "{call}"
+        include_resource_attributes:
+          - key: service.name
+        attributes:
+          - key: gen_ai.skill.name
+        conditions:
+          - 'attributes["gen_ai.skill.name"] != nil'
+        sum:
+          value: Int(1)
 
 exporters:
   # A debug exporter prints telemetry out directly to the collector's terminal logs
