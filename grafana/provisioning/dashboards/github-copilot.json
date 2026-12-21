@@ -948,7 +948,7 @@
         "x": 0,
         "y": 25
       },
-      "description": "Copilot CLI skill invocations by skill name (span attribute gen_ai.skill.name, counted in the collector). Uses max_over_time of the counter so a skill's first use shows; a collector restart resets the count.",
+      "description": "Copilot CLI skill invocations by skill name (span attribute gen_ai.skill.name, counted in the collector). Only counts uses since the counter was added (2026-12-21 10:13); older uses appear only in the trace table. Reset-safe: survives collector restarts.",
       "datasource": {
         "type": "prometheus",
         "uid": "claude-prometheus"
@@ -956,7 +956,7 @@
       "timeFrom": "now/M",
       "targets": [
         {
-          "expr": "sort_desc(sum by (gen_ai_skill_name) (max_over_time(github_copilot_skill_calls[$__range])))",
+          "expr": "sort_desc(sum by (gen_ai_skill_name) ((increase(github_copilot_skill_calls[$__range]) + (min_over_time(github_copilot_skill_calls[$__range]) unless last_over_time(github_copilot_skill_calls[90d] offset $__range))) or increase(github_copilot_skill_calls[$__range]) or (min_over_time(github_copilot_skill_calls[$__range]) unless last_over_time(github_copilot_skill_calls[90d] offset $__range))))",
           "instant": true,
           "legendFormat": "{{gen_ai_skill_name}}",
           "refId": "A"
