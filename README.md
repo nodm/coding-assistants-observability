@@ -18,6 +18,7 @@ Copilot Chat ─┘        (:4317 grpc,       ├──▶ Loki       (logs)
 ```
 
 - **otel-collector** — the only ingestion point (the **contrib** image, needed for the `signaltometrics` connector). Receives OTLP over gRPC (4317), HTTP (4318) and TLS HTTP (4319, Copilot CLI) and fans out to the three backends. It also derives the `github_copilot_aiu` counter from Copilot CLI traces (see *Monthly AI credit tracking*).
+- **Pushgateway** (`127.0.0.1:9091`) — receives the skill-usage counts pushed by `scripts/skill-usage.py` (see Skills); Prometheus scrapes it.
 - **Prometheus** (`:9090`) — scrapes the collector's `/metrics` endpoint (exposed internally on :8889) every 15s. Stores all numeric metrics (cost, tokens, durations, counts); retention is **90 days** (default 15d can't cover a monthly total).
 - **Loki** (`:3100`) — receives logs/events natively over OTLP (`/otlp` endpoint). Only Claude Code and Copilot Chat emit this signal; **Copilot CLI does not** (see Known Limitations).
 - **Tempo** (`:3200`) — receives traces natively over OTLP. All three tools emit traces; Claude Code's are beta and require `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1` plus `OTEL_TRACES_EXPORTER=otlp`.
