@@ -69,7 +69,7 @@
     },
     {
       "id": 5,
-      "title": "Token usage by type",
+      "title": "Token usage by type (output & reasoning on right axis)",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 38 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
@@ -79,7 +79,16 @@
           "legendFormat": "{{token_type}} ({{exported_job}})"
         }
       ],
-      "fieldConfig": { "defaults": { "unit": "short", "custom": { "fillOpacity": 20, "stacking": { "mode": "normal" } } } }
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 0, "stacking": { "mode": "none" } } },
+        "overrides": [
+          { "matcher": { "id": "byRegexp", "options": "/^(output|reasoning_output) /" },
+            "properties": [
+              { "id": "custom.axisPlacement", "value": "right" },
+              { "id": "custom.axisLabel", "value": "output / reasoning" }
+            ] }
+        ]
+      }
     },
     {
       "id": 6,
