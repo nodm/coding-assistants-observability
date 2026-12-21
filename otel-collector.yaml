@@ -19,6 +19,32 @@ processors:
   # signaltometrics emits delta sums; the Prometheus exporter needs cumulative
   deltatocumulative:
 
+  # Copilot CLI: every process reports under its own service.instance.id and its counters just sit at
+  # their final value, so increase()/rate() see a flat line. Turn them into deltas per process, drop the
+  # instance id, and re-accumulate into one long-lived series. (initial_value: keep counts a new
+  # process's first report; the default would drop it.)
+  cumulativetodelta/copilot:
+    initial_value: keep
+  transform/copilot_drop_instance:
+    metric_statements:
+      - context: resource
+        statements:
+          - delete_key(attributes, "service.instance.id")
+  deltatocumulative/copilot:
+    max_stale: 720h
+
+  # Split by service so only Copilot CLI metrics get the treatment above.
+  filter/copilot_only:
+    error_mode: ignore
+    metrics:
+      metric:
+        - 'resource.attributes["service.name"] != "github-copilot"'
+  filter/not_copilot:
+    error_mode: ignore
+    metrics:
+      metric:
+        - 'resource.attributes["service.name"] == "github-copilot"'
+
 connectors:
   # Turn Copilot CLI AI credits (span attribute, root invoke_agent only) into a
   # Prometheus counter so usage survives Tempo's 24h trace retention.
@@ -60,7 +86,11 @@ service:
   pipelines:
     metrics:
       receivers: [otlp, otlp/tls]
-      processors: [batch]
+      processors: [filter/not_copilot, batch]
+      exporters: [prometheus]
+    metrics/copilot:
+      receivers: [otlp, otlp/tls]
+      processors: [filter/copilot_only, cumulativetodelta/copilot, transform/copilot_drop_instance, deltatocumulative/copilot, batch]
       exporters: [prometheus]
     logs:
       receivers: [otlp, otlp/tls]
