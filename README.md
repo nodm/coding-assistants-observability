@@ -218,6 +218,15 @@ scripts/skill-usage.py --since 2026-12-01   # or --json for machine-readable out
 
 It reads local files only and prints skill names and counts, never prompts or file contents. Session logs go back further than the dashboard counter, so its totals are higher.
 
+**In Grafana:** the "Skill usage from session logs" table and "Skill uses by agent" bars show the same counts. A systemd user timer runs `skill-usage.py --push` every 5 minutes and sends them to a Pushgateway container (`localhost:9091`), which Prometheus scrapes as `copilot_skill_uses{skill,kind,agent}` (month to date, replaced on each push; `kind` is `tool` or `file`). Install the timer once:
+
+```bash
+cp scripts/skill-usage.service scripts/skill-usage.timer ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now skill-usage.timer
+```
+
+The panels are only as fresh as the last run (up to 5 minutes old) and show nothing if the timer isn't installed.
+
 ## Monthly AI credit tracking
 
 GitHub bills Copilot in AI credits (AIC). The CLI puts them on spans as `github.copilot.nano_aiu` (1 AIC = 1e9). **Every `invoke_agent` span (the root and each sub-agent started through the `task` tool) carries only the credits of its own chat calls**, and each `chat` span carries its own too. So a run's cost is the sum over all its `invoke_agent` spans (= the sum over its `chat` spans); the root span alone misses sub-agents (e.g. 10.3 of an 86.8-credit run). The collector's `signaltometrics` connector therefore counts credits on every `invoke_agent` span as `github_copilot_aiu{gen_ai_agent_name}` (plain runs without a custom agent get `main`), invocations as `github_copilot_agent_invocations`, and credits by model from chat spans as `github_copilot_model_aiu` (same total; never add the two credit metrics). Checked against the CLI's own "Session: N AIC used": summing a session's chat spans matched it exactly. The top row of the dashboard shows month-to-date credits against the limit (default 3900, the `aiu_limit` variable); per-agent, per-model and invocation bars sit below the model/tool/skill panels. Credits counted before agent names existed show as `(before agent tracking)` and exclude sub-agents.

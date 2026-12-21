@@ -34,6 +34,17 @@ services:
     depends_on:
       - otel-collector
 
+  # Receives the skill-usage counts that scripts/skill-usage.py pushes (data only exists in local session logs)
+  pushgateway:
+    image: docker.io/prom/pushgateway:v1.10.0
+    container_name: claude-pushgateway
+    restart: unless-stopped
+    command: ["--persistence.file=/data/pushgateway.db", "--persistence.interval=5m"]
+    volumes:
+      - pushgateway-data:/data
+    ports:
+      - "127.0.0.1:9091:9091"
+
   loki:
     image: docker.io/grafana/loki:3.3.2
     container_name: claude-loki
@@ -73,6 +84,7 @@ services:
       - tempo
 
 volumes:
+  pushgateway-data:
   prometheus-data:
   loki-data:
   tempo-data:

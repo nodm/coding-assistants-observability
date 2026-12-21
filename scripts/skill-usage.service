@@ -1,0 +1,7 @@
+[Unit]
+Description=Push Copilot skill usage (from local session logs) to the Pushgateway
+After=observability-stack.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/projects/coding-assistants-observability/scripts/skill-usage.py --push http://127.0.0.1:9091

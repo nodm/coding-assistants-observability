@@ -8,8 +8,12 @@ telemetry shows only as a generic tool call (tool arguments aren't exported). Th
 
 Reads local files only; prints skill names and counts (never file contents or prompts).
 
-Usage: scripts/skill-usage.py [--since YYYY-MM-DD] [--dir DIR] [--json]
+Usage: scripts/skill-usage.py [--since YYYY-MM-DD] [--dir DIR] [--json] [--push URL]
 Default --since is the first day of the current month.
+
+--push http://127.0.0.1:9091 sends the counts to a Prometheus Pushgateway (job "copilot_session_logs")
+so Grafana can show them: gauge copilot_skill_uses{skill,kind,agent} = uses since --since (kind is
+"tool" or "file"), replaced on every push. Run it from a timer (see scripts/skill-usage.timer).
 """
 import argparse
 import collections
@@ -19,6 +23,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.request
 
 SKILL_PATH = re.compile(r"skills/([^/\"'\s\\]+)/SKILL\.md")
 
@@ -55,14 +61,38 @@ def parse(path, since):
             yield m.group(1), "file", agent, tool
 
 
+def esc(v):
+    return str(v).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
+
+
+def push(url, since, skills, n_files):
+    lines = ["# TYPE copilot_skill_uses gauge"]
+    for skill, v in skills.items():
+        per = collections.Counter()
+        for (kind, agent), c in v["by"].items():
+            per[(kind, agent)] += c
+        for (kind, agent), c in sorted(per.items()):
+            lines.append('copilot_skill_uses{skill="%s",kind="%s",agent="%s"} %d' % (esc(skill), kind, esc(agent), c))
+    lines += ["# TYPE copilot_skill_sessions_scanned gauge", "copilot_skill_sessions_scanned %d" % n_files,
+              "# TYPE copilot_skill_scan_timestamp_seconds gauge",
+              "copilot_skill_scan_timestamp_seconds %d" % int(time.time())]
+    req = urllib.request.Request(url.rstrip("/") + "/metrics/job/copilot_session_logs",
+                                 data=("\n".join(lines) + "\n").encode(), method="PUT",
+                                 headers={"Content-Type": "text/plain; version=0.0.4"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        print(f"pushed {len(lines) - 5} series since {since} ({r.status})")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--since", default=month_start(), help="YYYY-MM-DD (default: first of this month)")
     ap.add_argument("--dir", default=os.path.expanduser("~/.copilot/session-state"))
     ap.add_argument("--json", action="store_true", help="machine-readable output")
+    ap.add_argument("--push", metavar="URL", help="push counts to a Prometheus Pushgateway instead of printing")
     a = ap.parse_args()
 
-    skills = collections.defaultdict(lambda: {"tool": 0, "file": 0, "agents": collections.Counter(), "sessions": set()})
+    skills = collections.defaultdict(lambda: {"tool": 0, "file": 0, "agents": collections.Counter(),
+                                               "sessions": set(), "by": collections.Counter()})
     agents = collections.defaultdict(collections.Counter)
     files = glob.glob(os.path.join(a.dir, "*", "events.jsonl"))
     for path in files:
@@ -71,8 +101,13 @@ def main():
             s = skills[skill]
             s[kind] += 1
             s["agents"][agent] += 1
+            s["by"][(kind, agent)] += 1
             s["sessions"].add(sid)
             agents[agent][skill] += 1
+
+    if a.push:
+        push(a.push, a.since, skills, len(files))
+        return
 
     if a.json:
         out = {k: {"skill_tool": v["tool"], "file_reads": v["file"], "agents": dict(v["agents"]),

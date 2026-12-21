@@ -23,7 +23,7 @@
       "id": 1,
       "title": "Chat calls",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 41 },
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 50 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -35,7 +35,7 @@
       "id": 2,
       "title": "Agent invocations",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 41 },
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 50 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -47,7 +47,7 @@
       "id": 3,
       "title": "Tool calls",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 41 },
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 50 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -59,7 +59,7 @@
       "id": 4,
       "title": "Total tokens",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 41 },
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 50 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -71,7 +71,7 @@
       "id": 5,
       "title": "Token usage by type (output & reasoning on right axis)",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 46 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 55 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -94,7 +94,7 @@
       "id": 6,
       "title": "Avg chat latency by model",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 46 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 55 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -108,7 +108,7 @@
       "id": 7,
       "title": "Lines of code (added/removed) — CLI only",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 54 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 63 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         { "expr": "sum(increase(github_copilot_code_lines_added_total[$__rate_interval]))", "legendFormat": "added" },
@@ -119,7 +119,7 @@
       "id": 8,
       "title": "Tool calls by tool",
       "type": "piechart",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 54 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 63 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -132,7 +132,7 @@
       "id": 9,
       "title": "Agent turns per invocation (avg)",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 62 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 71 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -144,7 +144,7 @@
       "id": 10,
       "title": "Chat calls by source",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 62 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 71 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -158,7 +158,7 @@
       "id": 13,
       "title": "Chat latency percentiles (p50/p95)",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 70 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 79 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -176,7 +176,7 @@
       "id": 14,
       "title": "Tool call outcomes (success/failure)",
       "type": "piechart",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 70 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 79 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -189,7 +189,7 @@
       "id": 15,
       "title": "MCP server connections by outcome (CLI only)",
       "type": "stat",
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 78 },
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 87 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -202,7 +202,7 @@
       "id": 11,
       "title": "Recent Copilot CLI traces (no logs signal — traces are the closest equivalent)",
       "type": "table",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 86 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 95 },
       "datasource": { "type": "tempo", "uid": "claude-tempo" },
       "targets": [
         {
@@ -217,7 +217,7 @@
       "id": 12,
       "title": "Recent Copilot Chat events (VS Code only — CLI emits no logs)",
       "type": "logs",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 96 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 105 },
       "datasource": { "type": "loki", "uid": "claude-loki" },
       "targets": [
         { "expr": "{service_name=\"copilot-chat\"}" }
@@ -227,7 +227,7 @@
       "id": 16,
       "title": "Tool call latency p95 by tool",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 106 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 115 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -241,7 +241,7 @@
       "id": 17,
       "title": "Streaming latency p95 (CLI): time to first chunk / per output chunk",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 106 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 115 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -259,7 +259,7 @@
       "id": 18,
       "title": "Agent invocation duration (p50/p95)",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 114 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 123 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -277,7 +277,7 @@
       "id": 19,
       "title": "Model & tool calls per agent invocation (avg, CLI)",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 114 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 123 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -294,7 +294,7 @@
       "id": 20,
       "title": "Sandbox spawn latency p95 (CLI)",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 122 },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 131 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -308,7 +308,7 @@
       "id": 21,
       "title": "Sandbox operation transitions (CLI)",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 122 },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 131 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -321,7 +321,7 @@
       "id": 22,
       "title": "Sandbox filesystem policy paths per decision (avg, CLI)",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 122 },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 131 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -334,7 +334,7 @@
       "id": 23,
       "title": "Chat sessions (VS Code)",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 130 },
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 139 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         { "expr": "sum(increase(copilot_chat_session_count_total[$__range]))" }
@@ -344,7 +344,7 @@
       "id": 24,
       "title": "Pull requests created (Chat)",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 130 },
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 139 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         { "expr": "sum(increase(copilot_chat_pull_request_count_total[$__range]))" }
@@ -354,7 +354,7 @@
       "id": 25,
       "title": "Chat time to first token (p95)",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 130 },
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 139 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -367,7 +367,7 @@
       "id": 26,
       "title": "Chat edit decisions (accept/reject)",
       "type": "piechart",
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 135 },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 144 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -380,7 +380,7 @@
       "id": 27,
       "title": "Lines of code via Chat (added/removed)",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 135 },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 144 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -393,7 +393,7 @@
       "id": 28,
       "title": "User feedback (Chat)",
       "type": "piechart",
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 135 },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 144 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -406,7 +406,7 @@
       "id": 29,
       "title": "Chat edit survival (4-gram / no-revert, avg)",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 143 },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 152 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
       "targets": [
         {
@@ -428,7 +428,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 151
+        "y": 160
       },
       "datasource": {
         "type": "tempo",
@@ -1172,6 +1172,130 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 1,
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 45,
+      "title": "Skill usage from session logs (month to date; tool calls + SKILL.md reads)",
+      "type": "table",
+      "gridPos": {
+        "h": 9,
+        "w": 14,
+        "x": 0,
+        "y": 41
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "description": "From scripts/skill-usage.py (local session logs, pushed every 5 min). 'Skill tool' = calls to the skill tool (also counted by the collector); 'File reads' = SKILL.md read directly with view/bash, invisible to telemetry.",
+      "targets": [
+        {
+          "expr": "sum by (skill) (copilot_skill_uses)",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (skill) (copilot_skill_uses{kind=\"tool\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "B"
+        },
+        {
+          "expr": "sum by (skill) (copilot_skill_uses{kind=\"file\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "C"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "skill": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3
+            },
+            "renameByName": {
+              "skill": "Skill",
+              "Value #A": "Total uses",
+              "Value #B": "Skill tool",
+              "Value #C": "File reads"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Total uses",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "none"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 46,
+      "title": "Skill uses by agent (month to date)",
+      "type": "bargauge",
+      "gridPos": {
+        "h": 9,
+        "w": 10,
+        "x": 14,
+        "y": 41
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "claude-prometheus"
+      },
+      "description": "Includes sub-agents (attributed via agentId in the session logs). 'main' = the top-level agent.",
+      "targets": [
+        {
+          "expr": "sort_desc(sum by (agent) (copilot_skill_uses))",
+          "instant": true,
+          "legendFormat": "{{agent}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "namePlacement": "top",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
           "min": 0
         },
         "overrides": []
