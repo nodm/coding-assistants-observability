@@ -51,14 +51,43 @@ connectors:
   # Prometheus counter so usage survives Tempo's 24h trace retention.
   signaltometrics:
     spans:
+      # Credits per agent. Every invoke_agent span (root AND sub-agents) carries only its own chat
+      # calls' credits, so summing all of them gives the full run cost; the root span alone misses
+      # sub-agents. (Each chat span also carries credits - don't sum chat and invoke_agent together.)
       - name: github.copilot.aiu
-        description: GitHub Copilot AI credits (1 AIU = 1e9 nano_aiu)
+        description: GitHub Copilot AI credits by agent (1 AIU = 1e9 nano_aiu)
         unit: "{aiu}"
         include_resource_attributes:
           - key: service.name   # drop per-process service.instance.id: one series for all runs
-        # single OTTL condition: list entries are OR'd, and child "chat" spans carry the same AIU
+        attributes:
+          - key: gen_ai.agent.name
+            default_value: main   # plain interactive/-p runs have no agent name
+        # single OTTL condition: list entries are OR'd
         conditions:
-          - 'name == "invoke_agent" and attributes["github.copilot.nano_aiu"] != nil'
+          - 'IsMatch(name, "^invoke_agent") and attributes["github.copilot.nano_aiu"] != nil'
+        sum:
+          value: attributes["github.copilot.nano_aiu"] / 1000000000.0
+      - name: github.copilot.agent.invocations
+        description: Copilot CLI agent invocations (root and sub-agents) by agent
+        unit: "{invocation}"
+        include_resource_attributes:
+          - key: service.name
+        attributes:
+          - key: gen_ai.agent.name
+            default_value: main
+        conditions:
+          - 'IsMatch(name, "^invoke_agent")'
+        sum:
+          value: Int(1)
+      - name: github.copilot.model.aiu
+        description: GitHub Copilot AI credits by model, from chat spans (same total as the by-agent metric; don't add them)
+        unit: "{aiu}"
+        include_resource_attributes:
+          - key: service.name
+        attributes:
+          - key: gen_ai.request.model
+        conditions:
+          - 'IsMatch(name, "^chat") and attributes["github.copilot.nano_aiu"] != nil'
         sum:
           value: attributes["github.copilot.nano_aiu"] / 1000000000.0
       - name: github.copilot.skill.calls
