@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Total Copilot CLI AI credits (AIC) per day and model from the local session logs.
+"""Total Copilot CLI AI credits (AIC) per day and model from the CLI's local session data.
 
 Why: telemetry counters reset when the collector restarts (e.g. after a reboot) and only exist from the day
-telemetry was enabled. The session logs (~/.copilot/session-state/*/events.jsonl) record every API call's
-credits (`session.usage_record` -> usage.copilotUsage.totalNanoAiu, 1 AIC = 1e9), so summing them gives an
-exact month-to-date total that does not depend on the collector. Checked: one session's sum equalled the
-"Session: N AIC used" line printed by the CLI. Records are de-duplicated by (session id, usage id, sequence).
+telemetry was enabled. The CLI stores every API call's credits locally (1 AIC = 1e9 nano), so summing them gives a
+month-to-date total that does not depend on the collector.
+
+Sources (--source):
+  db   (default) ~/.copilot/session-store.db, table assistant_usage_events (opened read-only). Checked against
+       GitHub's own usage page: 3,571 AIC here vs 3,573 shown there for the same month.
+  logs ~/.copilot/session-state/*/events.jsonl `session.usage_record` events. A few sessions are missing some
+       records there (about 2.5% lower), so use it only if the database is unavailable.
+Both match the CLI's "Session: N AIC used" for a single session.
 
 Reads local files only; prints/pushes numbers and model names, never prompts or file contents.
 Days are UTC dates of the record timestamps.
@@ -20,6 +25,7 @@ import datetime
 import glob
 import json
 import os
+import sqlite3
 import time
 import urllib.request
 
@@ -54,6 +60,20 @@ def scan(directory, since):
     return agg, len(files)
 
 
+def scan_db(path, since):
+    agg = collections.Counter()
+    con = sqlite3.connect("file:%s?mode=ro" % path, uri=True, timeout=10)
+    try:
+        for day, model, nano in con.execute(
+                "SELECT substr(created_at,1,10), COALESCE(model,'unknown'), SUM(total_nano_aiu) "
+                "FROM assistant_usage_events WHERE created_at >= ? AND total_nano_aiu IS NOT NULL "
+                "GROUP BY 1, 2", (since,)):
+            agg[(day, model)] += nano / 1e9
+    finally:
+        con.close()
+    return agg
+
+
 def push(url, agg, n_files):
     lines = ["# TYPE copilot_log_aic gauge"]
     for (day, model), v in sorted(agg.items()):
@@ -63,21 +83,26 @@ def push(url, agg, n_files):
                                  data=("\n".join(lines) + "\n").encode(), method="PUT",
                                  headers={"Content-Type": "text/plain; version=0.0.4"})
     with urllib.request.urlopen(req, timeout=10) as r:
-        print(f"pushed {len(agg)} series from {n_files} logs, total {sum(agg.values()):.2f} AIC ({r.status})")
+        print(f"pushed {len(agg)} series from {n_files} source(s), total {sum(agg.values()):.2f} AIC ({r.status})")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--since", default=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-01"))
     ap.add_argument("--dir", default=os.path.expanduser("~/.copilot/session-state"))
+    ap.add_argument("--source", choices=["db", "logs"], default="db")
+    ap.add_argument("--db", default=os.path.expanduser("~/.copilot/session-store.db"))
     ap.add_argument("--limit", type=float, default=3900)
     ap.add_argument("--push", metavar="URL")
     a = ap.parse_args()
-    agg, n = scan(a.dir, a.since)
+    if a.source == "db" and os.path.exists(a.db):
+        agg, n = scan_db(a.db, a.since), 1
+    else:
+        agg, n = scan(a.dir, a.since)
     if a.push:
         return push(a.push, agg, n)
     total = sum(agg.values())
-    print(f"AI credits since {a.since} ({n} session logs): {total:.2f} of {a.limit:g} ({100 * total / a.limit:.1f}%)\n")
+    print(f"AI credits since {a.since} ({"database" if a.source == "db" and os.path.exists(a.db) else str(n) + " session logs"}): {total:.2f} of {a.limit:g} ({100 * total / a.limit:.1f}%)\n")
     days, models = collections.Counter(), collections.Counter()
     for (d, m), v in agg.items():
         days[d] += v
