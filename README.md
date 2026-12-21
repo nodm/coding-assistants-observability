@@ -206,7 +206,7 @@ The month-to-date panels (model table with tokens in millions, tool bars, built-
 
 ### Skills
 
-Skill invocations are visible: the `skill` tool's spans carry `gen_ai.skill.name`. The collector counts them into `github_copilot_skill_calls{gen_ai_skill_name=...}` (month-to-date bar panel; same first-sample-safe `increase()` query as the other month panels, so collector restarts don't lose earlier counts) and Tempo shows the individual uses for the last 24h. Skill content/arguments aren't captured (content capture is off). Skills used before the counter existed aren't counted.
+Skill invocations are visible: the `skill` tool's spans carry `gen_ai.skill.name`. The collector counts them into `github_copilot_skill_calls{gen_ai_skill_name=...}` (month-to-date bar panel; same first-sample-safe `increase()` query as the other month panels, but it can still undercount after a collector restart: the counter restarts at 0 and, if it hasn't dropped below its old value, Prometheus can't see the reset. Large counters (credits) recover; small ones (skills) may not) and Tempo shows the individual uses for the last 24h. Skill content/arguments aren't captured (content capture is off). Skills used before the counter existed aren't counted.
 
 ## Monthly AI credit tracking
 

@@ -948,7 +948,7 @@
         "x": 0,
         "y": 25
       },
-      "description": "Copilot CLI skill invocations by skill name (span attribute gen_ai.skill.name, counted in the collector). Only counts uses since the counter was added (2026-12-21 10:13); older uses appear only in the trace table. Reset-safe: survives collector restarts.",
+      "description": "Copilot CLI skill invocations by skill name (span attribute gen_ai.skill.name, counted in the collector). Counts only uses since the counter was added (2026-12-21 10:13); older uses appear only in the trace table. A collector restart can make this undercount: the counter restarts from 0 and, if it doesn't drop below its old value, Prometheus can't see the reset.",
       "datasource": {
         "type": "prometheus",
         "uid": "claude-prometheus"
