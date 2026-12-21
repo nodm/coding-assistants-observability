@@ -19,3 +19,6 @@ Thumbs.db
 # Local TLS material for the collector (private keys)
 certs/
 __pycache__/
+
+# Browser automation output (screenshots/snapshots)
+.playwright-mcp/
