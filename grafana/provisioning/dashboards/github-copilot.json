@@ -997,7 +997,7 @@
       "title": "Agent invocations by agent (live telemetry, since 21 Dec)",
       "type": "bargauge",
       "gridPos": {
-        "h": 8,
+        "h": 10,
         "w": 12,
         "x": 0,
         "y": 93
@@ -1020,17 +1020,15 @@
         "orientation": "horizontal",
         "displayMode": "gradient",
         "showUnfilled": true,
-        "namePlacement": "top",
+        "namePlacement": "left",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
           "values": false
         },
-        "text": {
-          "titleSize": 13,
-          "valueSize": 22
-        }
+        "minVizHeight": 10,
+        "minVizWidth": 8
       },
       "fieldConfig": {
         "defaults": {
@@ -1049,7 +1047,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 101
+        "y": 103
       },
       "panels": []
     },
@@ -1061,7 +1059,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 102
+        "y": 104
       },
       "description": "Copilot CLI skill invocations by skill name (span attribute gen_ai.skill.name, counted in the collector). Counts only uses since the counter was added (2026-12-21 10:13); older uses appear only in the trace table. A collector restart can make this undercount: the counter restarts from 0 and, if it doesn't drop below its old value, Prometheus can't see the reset.",
       "datasource": {
@@ -1105,7 +1103,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 102
+        "y": 104
       },
       "description": "Individual skill invocations from Tempo (keeps 24h). Long-term counts are in the panel on the left.",
       "datasource": {
@@ -1146,7 +1144,7 @@
         "h": 9,
         "w": 14,
         "x": 0,
-        "y": 110
+        "y": 112
       },
       "datasource": {
         "type": "prometheus",
@@ -1227,7 +1225,7 @@
         "h": 9,
         "w": 10,
         "x": 14,
-        "y": 110
+        "y": 112
       },
       "datasource": {
         "type": "prometheus",
@@ -1271,7 +1269,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 119
+        "y": 121
       },
       "panels": []
     },
@@ -1284,7 +1282,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 120
+        "y": 122
       },
       "datasource": {
         "type": "tempo",
@@ -1345,7 +1343,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 130
+        "y": 132
       },
       "datasource": {
         "type": "tempo",
@@ -1369,7 +1367,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 140
+        "y": 142
       },
       "panels": [
         {
@@ -1380,7 +1378,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 141
+            "y": 143
           },
           "datasource": {
             "type": "prometheus",
@@ -1405,7 +1403,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 141
+            "y": 143
           },
           "datasource": {
             "type": "prometheus",
@@ -1435,7 +1433,7 @@
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 149
+            "y": 151
           },
           "datasource": {
             "type": "prometheus",
@@ -1460,7 +1458,7 @@
             "h": 8,
             "w": 8,
             "x": 0,
-            "y": 157
+            "y": 159
           },
           "datasource": {
             "type": "prometheus",
@@ -1486,7 +1484,7 @@
             "h": 8,
             "w": 8,
             "x": 8,
-            "y": 157
+            "y": 159
           },
           "datasource": {
             "type": "prometheus",
@@ -1507,7 +1505,7 @@
             "h": 8,
             "w": 8,
             "x": 16,
-            "y": 157
+            "y": 159
           },
           "datasource": {
             "type": "prometheus",
@@ -1531,7 +1529,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 165
+        "y": 167
       },
       "panels": [
         {
@@ -1542,7 +1540,7 @@
             "h": 5,
             "w": 8,
             "x": 0,
-            "y": 166
+            "y": 168
           },
           "datasource": {
             "type": "prometheus",
@@ -1562,7 +1560,7 @@
             "h": 5,
             "w": 8,
             "x": 8,
-            "y": 166
+            "y": 168
           },
           "datasource": {
             "type": "prometheus",
@@ -1582,7 +1580,7 @@
             "h": 5,
             "w": 8,
             "x": 16,
-            "y": 166
+            "y": 168
           },
           "datasource": {
             "type": "prometheus",
@@ -1607,7 +1605,7 @@
             "h": 8,
             "w": 8,
             "x": 0,
-            "y": 171
+            "y": 173
           },
           "datasource": {
             "type": "prometheus",
@@ -1628,7 +1626,7 @@
             "h": 8,
             "w": 8,
             "x": 8,
-            "y": 171
+            "y": 173
           },
           "datasource": {
             "type": "prometheus",
@@ -1649,7 +1647,7 @@
             "h": 8,
             "w": 8,
             "x": 16,
-            "y": 171
+            "y": 173
           },
           "datasource": {
             "type": "prometheus",
@@ -1670,7 +1668,7 @@
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 179
+            "y": 181
           },
           "datasource": {
             "type": "prometheus",
@@ -1695,7 +1693,7 @@
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 187
+            "y": 189
           },
           "datasource": {
             "type": "loki",
