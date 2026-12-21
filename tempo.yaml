@@ -1,6 +1,11 @@
 server:
   http_listen_port: 3200
 
+query_frontend:
+  search:
+    # default 168h rejects wider dashboard ranges (e.g. "This month") with HTTP 400
+    max_duration: 0s
+
 distributor:
   receivers:
     otlp:
