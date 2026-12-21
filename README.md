@@ -228,6 +228,10 @@ systemctl --user daemon-reload && systemctl --user enable --now skill-usage.time
 
 The panels are only as fresh as the last run (up to 5 minutes old) and show nothing if the timer isn't installed.
 
+## Dashboard layout
+
+The dashboard is grouped into collapsible rows: **Common (CLI + Chat)** (the AI credit budget at the top, then panels whose queries combine both sources, split by `exported_job`), **Copilot CLI** (usage, skills, traces, and a collapsed "performance and internals" row) and **VS Code Chat** (collapsed; empty unless Chat telemetry is sent). The credit budget sits in the first row because the limit is account-wide, but its data comes from the Copilot CLI only (see below).
+
 ## Monthly AI credit tracking
 
 **The top row (gauge, used, remaining) comes from the Copilot CLI's local session data, not telemetry.** `scripts/credits-usage.py` sums `total_nano_aiu` (1 AIC = 1e9) from the `assistant_usage_events` table of `~/.copilot/session-store.db` (opened read-only), per UTC day and model, and a timer pushes it every 5 minutes (same Pushgateway and timer as the skill usage, `copilot_log_aic{day,model}`). Checked against GitHub's usage page: 3,571 AIC here vs 3,573 there. (`--source logs` sums the `session.usage_record` events in `~/.copilot/session-state/*/events.jsonl` instead; some sessions lose a few records there, about 2.5% lower, so it is only a fallback.) Unlike the live counters below, it is not reset by collector restarts or reboots and covers days before telemetry was enabled. Run `scripts/credits-usage.py` for a terminal summary. It covers Copilot CLI sessions on this machine only (not VS Code chat or other machines), so keep an eye on GitHub's own figure. The live per-agent/per-model counters described next stay as a real-time view and only count from when telemetry was enabled (and can undercount after a collector restart).
