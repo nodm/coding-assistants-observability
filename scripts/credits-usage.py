@@ -61,7 +61,9 @@ def scan(directory, since):
 
 
 def scan_db(path, since):
+    """Return ({(day, model): AIC}, {model: {calls, input, cache_read, cache_write, output, reasoning}})."""
     agg = collections.Counter()
+    models = {}
     con = sqlite3.connect("file:%s?mode=ro" % path, uri=True, timeout=10)
     try:
         for day, model, nano in con.execute(
@@ -69,15 +71,32 @@ def scan_db(path, since):
                 "FROM assistant_usage_events WHERE created_at >= ? AND total_nano_aiu IS NOT NULL "
                 "GROUP BY 1, 2", (since,)):
             agg[(day, model)] += nano / 1e9
+        for model, calls, inp, out, cr, cw, rs in con.execute(
+                "SELECT COALESCE(model,'unknown'), COUNT(*), SUM(input_tokens), SUM(output_tokens), "
+                "SUM(cache_read_tokens), SUM(cache_write_tokens), SUM(reasoning_tokens) "
+                "FROM assistant_usage_events WHERE created_at >= ? AND total_nano_aiu IS NOT NULL "
+                "GROUP BY 1", (since,)):
+            inp, out, cr, cw, rs = (int(x or 0) for x in (inp, out, cr, cw, rs))
+            # input_tokens includes cache reads and writes; split them out so the types don't overlap
+            models[model] = {"calls": calls, "input": max(inp - cr - cw, 0), "cache_read": cr,
+                             "cache_write": cw, "output": out, "reasoning": rs}
     finally:
         con.close()
-    return agg
+    return agg, models
 
 
-def push(url, agg, n_files):
+def push(url, agg, n_files, models=None):
     lines = ["# TYPE copilot_log_aic gauge"]
     for (day, model), v in sorted(agg.items()):
         lines.append('copilot_log_aic{day="%s",model="%s"} %.4f' % (day, esc(model), v))
+    if models:
+        lines.append("# TYPE copilot_db_model_calls gauge")
+        for m, v in sorted(models.items()):
+            lines.append('copilot_db_model_calls{model="%s"} %d' % (esc(m), v["calls"]))
+        lines.append("# TYPE copilot_db_model_tokens gauge")
+        for m, v in sorted(models.items()):
+            for t in ("input", "cache_read", "cache_write", "output", "reasoning"):
+                lines.append('copilot_db_model_tokens{model="%s",type="%s"} %d' % (esc(m), t, v[t]))
     lines += ["# TYPE copilot_log_scan_timestamp_seconds gauge", "copilot_log_scan_timestamp_seconds %d" % time.time()]
     req = urllib.request.Request(url.rstrip("/") + "/metrics/job/copilot_credit_logs",
                                  data=("\n".join(lines) + "\n").encode(), method="PUT",
@@ -96,22 +115,22 @@ def main():
     ap.add_argument("--push", metavar="URL")
     a = ap.parse_args()
     if a.source == "db" and os.path.exists(a.db):
-        agg, n = scan_db(a.db, a.since), 1
+        (agg, models), n = scan_db(a.db, a.since), 1
     else:
-        agg, n = scan(a.dir, a.since)
+        (agg, n), models = scan(a.dir, a.since), None
     if a.push:
-        return push(a.push, agg, n)
+        return push(a.push, agg, n, models)
     total = sum(agg.values())
     print(f"AI credits since {a.since} ({"database" if a.source == "db" and os.path.exists(a.db) else str(n) + " session logs"}): {total:.2f} of {a.limit:g} ({100 * total / a.limit:.1f}%)\n")
-    days, models = collections.Counter(), collections.Counter()
+    days, mdl = collections.Counter(), collections.Counter()
     for (d, m), v in agg.items():
         days[d] += v
-        models[m] += v
+        mdl[m] += v
     for d in sorted(days):
         print(f"  {d}  {days[d]:8.1f}")
     print()
-    for m, v in models.most_common():
-        print(f"  {m:<20} {v:8.1f}")
+    for m, v in mdl.most_common():
+        print(f"  {m:<20} {v:8.1f} AIC")
 
 
 if __name__ == "__main__":
