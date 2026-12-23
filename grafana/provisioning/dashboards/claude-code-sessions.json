@@ -95,7 +95,7 @@
       "targets": [
         { "expr": "sum(increase(claude_code_cost_usage_USD_total{session_id=\"$session_id\"}[$__range]))" }
       ],
-      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 4 } }
+      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"}, "unit": "currencyUSD", "decimals": 4 } }
     },
     {
       "id": 3,
@@ -103,6 +103,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 4, "x": 4, "y": 14 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
+      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_token_usage_tokens_total{session_id=\"$session_id\"}[$__range]))" }
       ]
@@ -116,7 +117,7 @@
       "targets": [
         { "expr": "sum(increase(claude_code_active_time_seconds_total{session_id=\"$session_id\"}[$__range]))" }
       ],
-      "fieldConfig": { "defaults": { "unit": "s" } }
+      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"}, "unit": "s" } }
     },
     {
       "id": 5,
@@ -124,6 +125,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 4, "x": 12, "y": 14 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
+      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_lines_of_code_count_total{session_id=\"$session_id\"}[$__range]))" }
       ]
@@ -134,6 +136,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 4, "x": 16, "y": 14 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
+      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_commit_count_total{session_id=\"$session_id\"}[$__range]))" }
       ]
@@ -144,6 +147,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 4, "x": 20, "y": 14 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
+      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_pull_request_count_total{session_id=\"$session_id\"}[$__range]))" }
       ]

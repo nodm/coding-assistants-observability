@@ -16,7 +16,7 @@
       "targets": [
         { "expr": "sum(increase(claude_code_cost_usage_USD_total[$__range]))", "legendFormat": "cost" }
       ],
-      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 4 } }
+      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"}, "unit": "currencyUSD", "decimals": 4 } }
     },
     {
       "id": 2,
@@ -24,6 +24,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
+      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_session_count_total[$__range]))", "legendFormat": "sessions" }
       ]
@@ -34,6 +35,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
+      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_commit_count_total[$__range]))", "legendFormat": "commits" }
       ]
@@ -44,6 +46,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
+      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_pull_request_count_total[$__range]))", "legendFormat": "PRs" }
       ]
