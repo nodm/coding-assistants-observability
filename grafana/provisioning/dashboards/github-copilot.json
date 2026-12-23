@@ -682,7 +682,7 @@
         "x": 0,
         "y": 65
       },
-      "description": "From the Copilot CLI's local session database via scripts/credits-usage.py (pushed every 5 min): complete for the calendar month (UTC) and unaffected by collector restarts. Input = uncached input; cache read/write are shown separately (the CLI reports them inside 'input'); reasoning is part of output. Covers Copilot CLI on this machine.",
+      "description": "From the Copilot CLI's local session database via scripts/credits-usage.py (pushed every 5 min): complete for the calendar month (UTC) and unaffected by collector restarts. Total prompt = uncached input + cache read + cache write (the CLI reports all three inside 'input'). Code and files the agent reads mostly show up as cache write on first send and cache read afterwards, so uncached input stays small. Reasoning is part of output. Covers Copilot CLI on this machine.",
       "targets": [
         {
           "expr": "sum by (model) (copilot_db_model_calls)",
@@ -725,6 +725,12 @@
           "format": "table",
           "instant": true,
           "refId": "G"
+        },
+        {
+          "expr": "sum by (model) (copilot_db_model_tokens{type=~\"input|cache_read|cache_write\"}) / 1000000",
+          "format": "table",
+          "instant": true,
+          "refId": "H"
         }
       ],
       "transformations": [
@@ -742,17 +748,19 @@
               "model": 0,
               "Value #A": 1,
               "Value #B": 2,
-              "Value #C": 3,
-              "Value #D": 4,
-              "Value #E": 5,
-              "Value #F": 6,
-              "Value #G": 7
+              "Value #H": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "Value #E": 6,
+              "Value #F": 7,
+              "Value #G": 8
             },
             "renameByName": {
               "model": "Model",
               "Value #A": "Calls",
               "Value #B": "AI credits",
-              "Value #C": "Input (M)",
+              "Value #H": "Total prompt (M)",
+              "Value #C": "Uncached input (M)",
               "Value #D": "Cache read (M)",
               "Value #E": "Cache write (M)",
               "Value #F": "Output (M)",
