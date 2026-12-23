@@ -24,7 +24,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
+      "fieldConfig": { "defaults": { "unit": "locale", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_session_count_total[$__range]))", "legendFormat": "sessions" }
       ]
@@ -35,7 +35,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
+      "fieldConfig": { "defaults": { "unit": "locale", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_commit_count_total[$__range]))", "legendFormat": "commits" }
       ]
@@ -46,7 +46,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
+      "fieldConfig": { "defaults": { "unit": "locale", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_pull_request_count_total[$__range]))", "legendFormat": "PRs" }
       ]
@@ -169,7 +169,7 @@
           "expr": "sum(count_over_time({service_name=\"claude-code\"} | event_name=~`api_error|api_retries_exhausted` [$__range]))"
         }
       ],
-      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } } }
+      "fieldConfig": { "defaults": { "unit": "locale", "decimals": 0, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } } }
     },
     {
       "id": 15,

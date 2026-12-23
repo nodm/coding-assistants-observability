@@ -114,7 +114,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "none",
+          "unit": "locale",
           "decimals": 2,
           "color": {
             "mode": "fixed",
@@ -148,7 +148,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "none",
+          "unit": "locale",
           "decimals": 2,
           "thresholds": {
             "mode": "absolute",
@@ -233,7 +233,7 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "unit": "none",
+          "unit": "locale",
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
@@ -285,7 +285,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "unit": "locale"
         },
         "overrides": []
       }
@@ -335,7 +336,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "unit": "locale"
         },
         "overrides": []
       }
@@ -364,7 +366,9 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "unit": "locale",
+          "decimals": 0
         },
         "overrides": []
       }
@@ -393,7 +397,9 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "unit": "locale",
+          "decimals": 0
         },
         "overrides": []
       }
@@ -422,7 +428,9 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "unit": "locale",
+          "decimals": 0
         },
         "overrides": []
       }
@@ -451,7 +459,9 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "unit": "sishort",
+          "decimals": 1
         },
         "overrides": []
       }
@@ -871,7 +881,7 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "unit": "none"
+          "unit": "locale"
         },
         "overrides": [
           {
@@ -959,7 +969,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "unit": "locale"
         },
         "overrides": []
       },
@@ -1050,7 +1061,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "red"
-          }
+          },
+          "unit": "locale"
         },
         "overrides": []
       },
@@ -1085,7 +1097,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "unit": "locale"
         },
         "overrides": [
           {
@@ -1171,7 +1184,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "unit": "locale"
         },
         "overrides": []
       }
@@ -1232,7 +1246,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "unit": "locale"
         },
         "overrides": []
       }
@@ -1354,7 +1369,7 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "unit": "none"
+          "unit": "locale"
         },
         "overrides": []
       }
@@ -1401,7 +1416,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "unit": "locale"
         },
         "overrides": []
       }
@@ -1702,7 +1718,9 @@
               "color": {
                 "mode": "fixed",
                 "fixedColor": "blue"
-              }
+              },
+              "unit": "locale",
+              "decimals": 0
             },
             "overrides": []
           }
@@ -1731,7 +1749,9 @@
               "color": {
                 "mode": "fixed",
                 "fixedColor": "blue"
-              }
+              },
+              "unit": "locale",
+              "decimals": 0
             },
             "overrides": []
           }

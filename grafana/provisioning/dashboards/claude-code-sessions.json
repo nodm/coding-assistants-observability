@@ -65,10 +65,11 @@
         }
       ],
       "fieldConfig": {
-        "defaults": { "decimals": 2 },
+        "defaults": { "unit": "locale", "decimals": 0 },
         "overrides": [
+          {"matcher": {"id": "byName", "options": "Total tokens"}, "properties": [{"id": "unit", "value": "sishort"}, {"id": "decimals", "value": 1}]},
           { "matcher": { "id": "byName", "options": "Cost ($)" }, "properties": [ { "id": "unit", "value": "currencyUSD" }, { "id": "decimals", "value": 4 } ] },
-          { "matcher": { "id": "byName", "options": "Active time (s)" }, "properties": [ { "id": "unit", "value": "s" } ] }
+          { "matcher": { "id": "byName", "options": "Active time (s)" }, "properties": [ { "id": "unit", "value": "s" }, { "id": "decimals", "value": 2 } ] }
         ]
       },
       "options": {
@@ -103,7 +104,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 4, "x": 4, "y": 14 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
+      "fieldConfig": { "defaults": { "unit": "sishort", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_token_usage_tokens_total{session_id=\"$session_id\"}[$__range]))" }
       ]
@@ -125,7 +126,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 4, "x": 12, "y": 14 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
+      "fieldConfig": { "defaults": { "unit": "locale", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_lines_of_code_count_total{session_id=\"$session_id\"}[$__range]))" }
       ]
@@ -136,7 +137,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 4, "x": 16, "y": 14 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
+      "fieldConfig": { "defaults": { "unit": "locale", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_commit_count_total{session_id=\"$session_id\"}[$__range]))" }
       ]
@@ -147,7 +148,7 @@
       "type": "stat",
       "gridPos": { "h": 5, "w": 4, "x": 20, "y": 14 },
       "datasource": { "type": "prometheus", "uid": "claude-prometheus" },
-      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"} } },
+      "fieldConfig": { "defaults": { "unit": "locale", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "blue"} } },
       "targets": [
         { "expr": "sum(increase(claude_code_pull_request_count_total{session_id=\"$session_id\"}[$__range]))" }
       ]
