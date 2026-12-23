@@ -17,7 +17,7 @@
       "targets": [
         { "expr": "sum(increase(claude_code_cost_usage_USD_total[$__range]))" }
       ],
-      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 4 } }
+      "fieldConfig": { "defaults": { "color": {"mode": "fixed", "fixedColor": "blue"}, "unit": "currencyUSD", "decimals": 4 } }
     },
     {
       "id": 10,

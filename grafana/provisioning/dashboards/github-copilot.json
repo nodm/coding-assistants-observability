@@ -114,8 +114,12 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "none",
-          "decimals": 2
+          "unit": "locale",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
         },
         "overrides": []
       },
@@ -144,14 +148,18 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "none",
+          "unit": "locale",
           "decimals": 2,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "red",
                 "value": null
+              },
+              {
+                "color": "green",
+                "value": 0
               }
             ]
           }
@@ -225,7 +233,7 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "unit": "none",
+          "unit": "locale",
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
@@ -273,7 +281,12 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "locale"
         },
         "overrides": []
       }
@@ -319,7 +332,12 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "locale"
         },
         "overrides": []
       }
@@ -342,7 +360,18 @@
         {
           "expr": "sum(increase({__name__=~\"gen_ai_client_(operation|inference)_duration(_seconds)?_count\", gen_ai_operation_name=\"chat\"}[$__range]))"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "locale",
+          "decimals": 0
+        },
+        "overrides": []
+      }
     },
     {
       "id": 2,
@@ -362,7 +391,18 @@
         {
           "expr": "sum(increase({__name__=~\"gen_ai_invoke_agent_duration_seconds_count|copilot_chat_agent_invocation_duration_count\"}[$__range]))"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "locale",
+          "decimals": 0
+        },
+        "overrides": []
+      }
     },
     {
       "id": 3,
@@ -382,7 +422,18 @@
         {
           "expr": "sum(increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]))"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "locale",
+          "decimals": 0
+        },
+        "overrides": []
+      }
     },
     {
       "id": 4,
@@ -402,7 +453,18 @@
         {
           "expr": "(sum(increase(gen_ai_client_inference_usage_input_tokens_total[$__range])) or vector(0)) + (sum(increase(gen_ai_client_inference_usage_output_tokens_total[$__range])) or vector(0)) + (sum(increase(gen_ai_client_token_usage_sum[$__range])) or vector(0))"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "sishort",
+          "decimals": 1
+        },
+        "overrides": []
+      }
     },
     {
       "id": 5,
@@ -575,6 +637,41 @@
       "datasource": {
         "type": "prometheus",
         "uid": "claude-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "true"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "false"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
       },
       "targets": [
         {
@@ -784,7 +881,7 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "unit": "none"
+          "unit": "locale"
         },
         "overrides": [
           {
@@ -868,7 +965,12 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "locale"
         },
         "overrides": []
       },
@@ -959,7 +1061,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "red"
-          }
+          },
+          "unit": "locale"
         },
         "overrides": []
       },
@@ -990,9 +1093,45 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 0
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "locale"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "success"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failure"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
       },
       "datasource": {
         "type": "prometheus",
@@ -1041,7 +1180,12 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "locale"
         },
         "overrides": []
       }
@@ -1098,7 +1242,12 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "locale"
         },
         "overrides": []
       }
@@ -1220,7 +1369,7 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "unit": "none"
+          "unit": "locale"
         },
         "overrides": []
       }
@@ -1263,7 +1412,12 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "locale"
         },
         "overrides": []
       }
@@ -1558,7 +1712,18 @@
             {
               "expr": "sum(increase(copilot_chat_session_count_total[$__range]))"
             }
-          ]
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              },
+              "unit": "locale",
+              "decimals": 0
+            },
+            "overrides": []
+          }
         },
         {
           "id": 24,
@@ -1578,7 +1743,18 @@
             {
               "expr": "sum(increase(copilot_chat_pull_request_count_total[$__range]))"
             }
-          ]
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              },
+              "unit": "locale",
+              "decimals": 0
+            },
+            "overrides": []
+          }
         },
         {
           "id": 25,
@@ -1601,7 +1777,11 @@
           ],
           "fieldConfig": {
             "defaults": {
-              "unit": "s"
+              "unit": "s",
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              }
             }
           }
         },
