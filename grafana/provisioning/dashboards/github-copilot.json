@@ -469,9 +469,11 @@
     {
       "id": 5,
       "title": "Token usage by type (output & reasoning on right axis)",
+      "interval": "1m",
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["sum"] } },
       "type": "timeseries",
       "gridPos": {
-        "h": 8,
+        "h": 12,
         "w": 12,
         "x": 0,
         "y": 24
@@ -482,7 +484,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (token_type, exported_job) (\n  label_replace(increase(gen_ai_client_inference_usage_input_tokens_total[$__rate_interval]), \"token_type\", \"input\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_inference_usage_output_tokens_total[$__rate_interval]), \"token_type\", \"output\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_inference_usage_cache_read_input_tokens_total[$__rate_interval]), \"token_type\", \"cache_read\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_inference_usage_cache_write_input_tokens_total[$__rate_interval]), \"token_type\", \"cache_write\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_inference_usage_reasoning_output_tokens_total[$__rate_interval]), \"token_type\", \"reasoning_output\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"input\"}[$__rate_interval]), \"token_type\", \"input\", \"\", \"\")\n  or label_replace(increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"output\"}[$__rate_interval]), \"token_type\", \"output\", \"\", \"\")\n)",
+          "expr": "sum by (token_type, exported_job) (\n  label_replace(((max_over_time(gen_ai_client_inference_usage_input_tokens_total[$__interval]) - last_over_time(gen_ai_client_inference_usage_input_tokens_total[30d] offset $__interval)) >= 0) or max_over_time(gen_ai_client_inference_usage_input_tokens_total[$__interval]), \"token_type\", \"input\", \"\", \"\")\n  or label_replace(((max_over_time(gen_ai_client_inference_usage_output_tokens_total[$__interval]) - last_over_time(gen_ai_client_inference_usage_output_tokens_total[30d] offset $__interval)) >= 0) or max_over_time(gen_ai_client_inference_usage_output_tokens_total[$__interval]), \"token_type\", \"output\", \"\", \"\")\n  or label_replace(((max_over_time(gen_ai_client_inference_usage_cache_read_input_tokens_total[$__interval]) - last_over_time(gen_ai_client_inference_usage_cache_read_input_tokens_total[30d] offset $__interval)) >= 0) or max_over_time(gen_ai_client_inference_usage_cache_read_input_tokens_total[$__interval]), \"token_type\", \"cache_read\", \"\", \"\")\n  or label_replace(((max_over_time(gen_ai_client_inference_usage_cache_write_input_tokens_total[$__interval]) - last_over_time(gen_ai_client_inference_usage_cache_write_input_tokens_total[30d] offset $__interval)) >= 0) or max_over_time(gen_ai_client_inference_usage_cache_write_input_tokens_total[$__interval]), \"token_type\", \"cache_write\", \"\", \"\")\n  or label_replace(((max_over_time(gen_ai_client_inference_usage_reasoning_output_tokens_total[$__interval]) - last_over_time(gen_ai_client_inference_usage_reasoning_output_tokens_total[30d] offset $__interval)) >= 0) or max_over_time(gen_ai_client_inference_usage_reasoning_output_tokens_total[$__interval]), \"token_type\", \"reasoning_output\", \"\", \"\")\n  or label_replace(((max_over_time(gen_ai_client_token_usage_sum{gen_ai_token_type=\"input\"}[$__interval]) - last_over_time(gen_ai_client_token_usage_sum{gen_ai_token_type=\"input\"}[30d] offset $__interval)) >= 0) or max_over_time(gen_ai_client_token_usage_sum{gen_ai_token_type=\"input\"}[$__interval]), \"token_type\", \"input\", \"\", \"\")\n  or label_replace(((max_over_time(gen_ai_client_token_usage_sum{gen_ai_token_type=\"output\"}[$__interval]) - last_over_time(gen_ai_client_token_usage_sum{gen_ai_token_type=\"output\"}[30d] offset $__interval)) >= 0) or max_over_time(gen_ai_client_token_usage_sum{gen_ai_token_type=\"output\"}[$__interval]), \"token_type\", \"output\", \"\", \"\")\n)",
           "legendFormat": "{{token_type}} ({{exported_job}})"
         }
       ],
@@ -521,7 +523,7 @@
       "title": "Avg chat latency by model",
       "type": "timeseries",
       "gridPos": {
-        "h": 8,
+        "h": 12,
         "w": 12,
         "x": 12,
         "y": 24
@@ -550,7 +552,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 32
+        "y": 36
       },
       "datasource": {
         "type": "prometheus",
@@ -581,7 +583,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 32
+        "y": 36
       },
       "datasource": {
         "type": "prometheus",
@@ -606,12 +608,35 @@
     {
       "id": 8,
       "title": "Tool calls by tool",
+      "transformations": [
+        {"id": "renameByRegex", "options": {"regex": "^3de092be[0-9a-f]{56}$", "renamePattern": "factory/git_changed_files"}},
+        {"id": "renameByRegex", "options": {"regex": "^74d0d435[0-9a-f]{56}$", "renamePattern": "factory/git_commits"}},
+        {"id": "renameByRegex", "options": {"regex": "^e187a4c8[0-9a-f]{56}$", "renamePattern": "factory/git_file_diff"}},
+        {"id": "renameByRegex", "options": {"regex": "^06a5cca7[0-9a-f]{56}$", "renamePattern": "factory/git_file_at"}},
+        {"id": "renameByRegex", "options": {"regex": "^e77241ca[0-9a-f]{56}$", "renamePattern": "factory/git_list_files"}},
+        {"id": "renameByRegex", "options": {"regex": "^e46d4ab7[0-9a-f]{56}$", "renamePattern": "factory/git_search"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/55f47969.*$", "renamePattern": "ado/core_get_identity_ids"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d869ba75.*$", "renamePattern": "ado/pipelines_build"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/242e8a09.*$", "renamePattern": "ado/pipelines_build_log"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b0f4d001.*$", "renamePattern": "ado/repo_file"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ad7eaa05.*$", "renamePattern": "ado/repo_pull_request"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/f24e42e1.*$", "renamePattern": "ado/repo_pull_request_thread"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/7edb0c1d.*$", "renamePattern": "ado/repo_pull_request_thread_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7c5bab8.*$", "renamePattern": "ado/repo_pull_request_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/4b57a71f.*$", "renamePattern": "ado/search_workitem"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d0166758.*$", "renamePattern": "ado/wit_query"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/da3a9193.*$", "renamePattern": "ado/wit_work_item"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/99ce157a.*$", "renamePattern": "ado/wit_work_item_attachment"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b71108c6.*$", "renamePattern": "ado/wit_work_item_comment_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7105b39.*$", "renamePattern": "ado/wit_work_item_link_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ec11699c.*$", "renamePattern": "ado/wit_work_item_write"}}
+      ],
       "type": "piechart",
       "gridPos": {
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 40
+        "y": 44
       },
       "datasource": {
         "type": "prometheus",
@@ -619,10 +644,22 @@
       },
       "targets": [
         {
-          "expr": "sum by (gen_ai_tool_name) (increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]))",
+          "expr": "sum by (gen_ai_tool_name) ((increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) + (min_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) unless last_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[90d] offset $__range))) or increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) or (min_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) unless last_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[90d] offset $__range)))",
           "legendFormat": "{{gen_ai_tool_name}}"
         }
-      ]
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": ["value", "percent"],
+          "sortBy": "Value",
+          "sortDesc": true
+        }
+      },
+      "fieldConfig": {
+        "defaults": { "decimals": 0 }
+      }
     },
     {
       "id": 14,
@@ -632,7 +669,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 40
+        "y": 44
       },
       "datasource": {
         "type": "prometheus",
@@ -688,7 +725,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 48
+        "y": 52
       },
       "datasource": {
         "type": "prometheus",
@@ -696,19 +733,43 @@
       },
       "targets": [
         {
-          "expr": "sum(rate({__name__=~\"github_copilot_agent_turn_count_sum|copilot_chat_agent_turn_count_sum\"}[$__rate_interval])) / sum(rate({__name__=~\"github_copilot_agent_turn_count_count|copilot_chat_agent_turn_count_count\"}[$__rate_interval]))"
+          "expr": "sum by (exported_job) (((max_over_time({__name__=~\"github_copilot_agent_turn_count_sum|copilot_chat_agent_turn_count_sum\"}[$__rate_interval]) - last_over_time({__name__=~\"github_copilot_agent_turn_count_sum|copilot_chat_agent_turn_count_sum\"}[30d] offset $__rate_interval)) >= 0) or max_over_time({__name__=~\"github_copilot_agent_turn_count_sum|copilot_chat_agent_turn_count_sum\"}[$__rate_interval])) / sum by (exported_job) (((max_over_time({__name__=~\"github_copilot_agent_turn_count_count|copilot_chat_agent_turn_count_count\"}[$__rate_interval]) - last_over_time({__name__=~\"github_copilot_agent_turn_count_count|copilot_chat_agent_turn_count_count\"}[30d] offset $__rate_interval)) >= 0) or max_over_time({__name__=~\"github_copilot_agent_turn_count_count|copilot_chat_agent_turn_count_count\"}[$__rate_interval]))",
+          "legendFormat": "avg turns ({{exported_job}})"
         }
       ]
     },
     {
       "id": 16,
       "title": "Tool call latency p95 by tool",
+      "transformations": [
+        {"id": "renameByRegex", "options": {"regex": "^3de092be[0-9a-f]{56}$", "renamePattern": "factory/git_changed_files"}},
+        {"id": "renameByRegex", "options": {"regex": "^74d0d435[0-9a-f]{56}$", "renamePattern": "factory/git_commits"}},
+        {"id": "renameByRegex", "options": {"regex": "^e187a4c8[0-9a-f]{56}$", "renamePattern": "factory/git_file_diff"}},
+        {"id": "renameByRegex", "options": {"regex": "^06a5cca7[0-9a-f]{56}$", "renamePattern": "factory/git_file_at"}},
+        {"id": "renameByRegex", "options": {"regex": "^e77241ca[0-9a-f]{56}$", "renamePattern": "factory/git_list_files"}},
+        {"id": "renameByRegex", "options": {"regex": "^e46d4ab7[0-9a-f]{56}$", "renamePattern": "factory/git_search"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/55f47969.*$", "renamePattern": "ado/core_get_identity_ids"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d869ba75.*$", "renamePattern": "ado/pipelines_build"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/242e8a09.*$", "renamePattern": "ado/pipelines_build_log"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b0f4d001.*$", "renamePattern": "ado/repo_file"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ad7eaa05.*$", "renamePattern": "ado/repo_pull_request"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/f24e42e1.*$", "renamePattern": "ado/repo_pull_request_thread"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/7edb0c1d.*$", "renamePattern": "ado/repo_pull_request_thread_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7c5bab8.*$", "renamePattern": "ado/repo_pull_request_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/4b57a71f.*$", "renamePattern": "ado/search_workitem"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d0166758.*$", "renamePattern": "ado/wit_query"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/da3a9193.*$", "renamePattern": "ado/wit_work_item"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/99ce157a.*$", "renamePattern": "ado/wit_work_item_attachment"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b71108c6.*$", "renamePattern": "ado/wit_work_item_comment_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7105b39.*$", "renamePattern": "ado/wit_work_item_link_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ec11699c.*$", "renamePattern": "ado/wit_work_item_write"}}
+      ],
       "type": "timeseries",
       "gridPos": {
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 48
+        "y": 52
       },
       "datasource": {
         "type": "prometheus",
@@ -734,7 +795,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 56
+        "y": 60
       },
       "datasource": {
         "type": "prometheus",
@@ -765,7 +826,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 64
+        "y": 68
       },
       "panels": []
     },
@@ -777,7 +838,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 65
+        "y": 69
       },
       "description": "From the Copilot CLI's local session database via scripts/credits-usage.py (pushed every 5 min): complete for the calendar month (UTC) and unaffected by collector restarts. Total prompt = uncached input + cache read + cache write (the CLI reports all three inside 'input'). Code and files the agent reads mostly show up as cache write on first send and cache read afterwards, so uncached input stays small. Reasoning is part of output. Covers Copilot CLI on this machine.",
       "targets": [
@@ -935,12 +996,35 @@
     {
       "id": 36,
       "title": "Tool calls by tool (month to date, top 15)",
+      "transformations": [
+        {"id": "renameByRegex", "options": {"regex": "^3de092be[0-9a-f]{56}$", "renamePattern": "factory/git_changed_files"}},
+        {"id": "renameByRegex", "options": {"regex": "^74d0d435[0-9a-f]{56}$", "renamePattern": "factory/git_commits"}},
+        {"id": "renameByRegex", "options": {"regex": "^e187a4c8[0-9a-f]{56}$", "renamePattern": "factory/git_file_diff"}},
+        {"id": "renameByRegex", "options": {"regex": "^06a5cca7[0-9a-f]{56}$", "renamePattern": "factory/git_file_at"}},
+        {"id": "renameByRegex", "options": {"regex": "^e77241ca[0-9a-f]{56}$", "renamePattern": "factory/git_list_files"}},
+        {"id": "renameByRegex", "options": {"regex": "^e46d4ab7[0-9a-f]{56}$", "renamePattern": "factory/git_search"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/55f47969.*$", "renamePattern": "ado/core_get_identity_ids"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d869ba75.*$", "renamePattern": "ado/pipelines_build"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/242e8a09.*$", "renamePattern": "ado/pipelines_build_log"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b0f4d001.*$", "renamePattern": "ado/repo_file"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ad7eaa05.*$", "renamePattern": "ado/repo_pull_request"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/f24e42e1.*$", "renamePattern": "ado/repo_pull_request_thread"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/7edb0c1d.*$", "renamePattern": "ado/repo_pull_request_thread_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7c5bab8.*$", "renamePattern": "ado/repo_pull_request_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/4b57a71f.*$", "renamePattern": "ado/search_workitem"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d0166758.*$", "renamePattern": "ado/wit_query"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/da3a9193.*$", "renamePattern": "ado/wit_work_item"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/99ce157a.*$", "renamePattern": "ado/wit_work_item_attachment"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b71108c6.*$", "renamePattern": "ado/wit_work_item_comment_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7105b39.*$", "renamePattern": "ado/wit_work_item_link_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ec11699c.*$", "renamePattern": "ado/wit_work_item_write"}}
+      ],
       "type": "bargauge",
       "gridPos": {
         "h": 13,
         "w": 24,
         "x": 0,
-        "y": 72
+        "y": 76
       },
       "description": "'hashed' names are 64-hex tool identifiers (probably MCP/custom tools; the metrics carry no MCP server names).",
       "targets": [
@@ -982,25 +1066,25 @@
     },
     {
       "id": 37,
-      "title": "Built-in vs hashed (MCP/custom) tool calls (month)",
+      "title": "Built-in vs MCP/custom tool calls (month)",
       "type": "piechart",
       "gridPos": {
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 85
+        "y": 89
       },
       "targets": [
         {
-          "expr": "sum ((increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"[0-9a-f]{64}/.*\"}[90d] offset $__range)))",
+          "expr": "sum ((increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"factory/.*|[0-9a-f]{64}(/.*)?\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"factory/.*|[0-9a-f]{64}(/.*)?\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"factory/.*|[0-9a-f]{64}(/.*)?\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"factory/.*|[0-9a-f]{64}(/.*)?\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"factory/.*|[0-9a-f]{64}(/.*)?\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name!~\"factory/.*|[0-9a-f]{64}(/.*)?\"}[90d] offset $__range)))",
           "instant": true,
           "legendFormat": "built-in",
           "refId": "A"
         },
         {
-          "expr": "sum ((increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"[0-9a-f]{64}/.*\"}[90d] offset $__range)))",
+          "expr": "sum ((increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"factory/.*|[0-9a-f]{64}(/.*)?\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"factory/.*|[0-9a-f]{64}(/.*)?\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"factory/.*|[0-9a-f]{64}(/.*)?\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"factory/.*|[0-9a-f]{64}(/.*)?\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"factory/.*|[0-9a-f]{64}(/.*)?\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",gen_ai_tool_name=~\"factory/.*|[0-9a-f]{64}(/.*)?\"}[90d] offset $__range)))",
           "instant": true,
-          "legendFormat": "hashed (MCP/custom)",
+          "legendFormat": "MCP/custom",
           "refId": "B"
         }
       ],
@@ -1028,12 +1112,35 @@
     {
       "id": 38,
       "title": "Failed tool calls by tool (month, top 10)",
+      "transformations": [
+        {"id": "renameByRegex", "options": {"regex": "^3de092be[0-9a-f]{56}$", "renamePattern": "factory/git_changed_files"}},
+        {"id": "renameByRegex", "options": {"regex": "^74d0d435[0-9a-f]{56}$", "renamePattern": "factory/git_commits"}},
+        {"id": "renameByRegex", "options": {"regex": "^e187a4c8[0-9a-f]{56}$", "renamePattern": "factory/git_file_diff"}},
+        {"id": "renameByRegex", "options": {"regex": "^06a5cca7[0-9a-f]{56}$", "renamePattern": "factory/git_file_at"}},
+        {"id": "renameByRegex", "options": {"regex": "^e77241ca[0-9a-f]{56}$", "renamePattern": "factory/git_list_files"}},
+        {"id": "renameByRegex", "options": {"regex": "^e46d4ab7[0-9a-f]{56}$", "renamePattern": "factory/git_search"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/55f47969.*$", "renamePattern": "ado/core_get_identity_ids"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d869ba75.*$", "renamePattern": "ado/pipelines_build"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/242e8a09.*$", "renamePattern": "ado/pipelines_build_log"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b0f4d001.*$", "renamePattern": "ado/repo_file"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ad7eaa05.*$", "renamePattern": "ado/repo_pull_request"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/f24e42e1.*$", "renamePattern": "ado/repo_pull_request_thread"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/7edb0c1d.*$", "renamePattern": "ado/repo_pull_request_thread_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7c5bab8.*$", "renamePattern": "ado/repo_pull_request_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/4b57a71f.*$", "renamePattern": "ado/search_workitem"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d0166758.*$", "renamePattern": "ado/wit_query"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/da3a9193.*$", "renamePattern": "ado/wit_work_item"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/99ce157a.*$", "renamePattern": "ado/wit_work_item_attachment"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b71108c6.*$", "renamePattern": "ado/wit_work_item_comment_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7105b39.*$", "renamePattern": "ado/wit_work_item_link_write"}},
+        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ec11699c.*$", "renamePattern": "ado/wit_work_item_write"}}
+      ],
       "type": "bargauge",
       "gridPos": {
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 85
+        "y": 89
       },
       "targets": [
         {
@@ -1046,6 +1153,10 @@
       "options": {
         "orientation": "horizontal",
         "displayMode": "gradient",
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 14,
+        "maxVizHeight": 20,
         "showUnfilled": true,
         "reduceOptions": {
           "calcs": [
@@ -1080,7 +1191,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 85
+        "y": 89
       },
       "description": "Metrics carry only the outcome, not the server name, so per-MCP-server usage isn't available.",
       "targets": [
@@ -1147,7 +1258,7 @@
         "h": 10,
         "w": 12,
         "x": 0,
-        "y": 93
+        "y": 97
       },
       "description": "Root and sub-agent invocations. Live telemetry only: counts from when the collector started aggregating (21 Dec) and can undercount after a collector restart, so it won't match the month totals above.",
       "datasource": {
@@ -1199,7 +1310,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 103
+        "y": 107
       },
       "panels": []
     },
@@ -1211,7 +1322,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 104
+        "y": 108
       },
       "description": "Copilot CLI skill invocations by skill name (span attribute gen_ai.skill.name, counted in the collector). Counts only uses since the counter was added (2026-12-21 10:13); older uses appear only in the trace table. A collector restart can make this undercount: the counter restarts from 0 and, if it doesn't drop below its old value, Prometheus can't see the reset.",
       "datasource": {
@@ -1260,7 +1371,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 104
+        "y": 108
       },
       "description": "Individual skill invocations from Tempo (keeps 24h). Long-term counts are in the panel on the left.",
       "datasource": {
@@ -1301,7 +1412,7 @@
         "h": 9,
         "w": 14,
         "x": 0,
-        "y": 112
+        "y": 116
       },
       "datasource": {
         "type": "prometheus",
@@ -1382,7 +1493,7 @@
         "h": 9,
         "w": 10,
         "x": 14,
-        "y": 112
+        "y": 116
       },
       "datasource": {
         "type": "prometheus",
@@ -1431,7 +1542,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 121
+        "y": 125
       },
       "panels": []
     },
@@ -1444,7 +1555,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 122
+        "y": 126
       },
       "datasource": {
         "type": "tempo",
@@ -1505,7 +1616,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 132
+        "y": 136
       },
       "datasource": {
         "type": "tempo",
@@ -1529,7 +1640,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 142
+        "y": 146
       },
       "panels": [
         {
@@ -1540,7 +1651,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 143
+            "y": 147
           },
           "datasource": {
             "type": "prometheus",
@@ -1565,7 +1676,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 143
+            "y": 147
           },
           "datasource": {
             "type": "prometheus",
@@ -1595,7 +1706,7 @@
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 151
+            "y": 155
           },
           "datasource": {
             "type": "prometheus",
@@ -1620,7 +1731,7 @@
             "h": 8,
             "w": 8,
             "x": 0,
-            "y": 159
+            "y": 163
           },
           "datasource": {
             "type": "prometheus",
@@ -1646,7 +1757,7 @@
             "h": 8,
             "w": 8,
             "x": 8,
-            "y": 159
+            "y": 163
           },
           "datasource": {
             "type": "prometheus",
@@ -1667,7 +1778,7 @@
             "h": 8,
             "w": 8,
             "x": 16,
-            "y": 159
+            "y": 163
           },
           "datasource": {
             "type": "prometheus",
@@ -1691,7 +1802,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 167
+        "y": 171
       },
       "panels": [
         {
@@ -1702,7 +1813,7 @@
             "h": 5,
             "w": 8,
             "x": 0,
-            "y": 168
+            "y": 172
           },
           "datasource": {
             "type": "prometheus",
@@ -1733,7 +1844,7 @@
             "h": 5,
             "w": 8,
             "x": 8,
-            "y": 168
+            "y": 172
           },
           "datasource": {
             "type": "prometheus",
@@ -1764,7 +1875,7 @@
             "h": 5,
             "w": 8,
             "x": 16,
-            "y": 168
+            "y": 172
           },
           "datasource": {
             "type": "prometheus",
@@ -1793,7 +1904,7 @@
             "h": 8,
             "w": 8,
             "x": 0,
-            "y": 173
+            "y": 177
           },
           "datasource": {
             "type": "prometheus",
@@ -1814,7 +1925,7 @@
             "h": 8,
             "w": 8,
             "x": 8,
-            "y": 173
+            "y": 177
           },
           "datasource": {
             "type": "prometheus",
@@ -1835,7 +1946,7 @@
             "h": 8,
             "w": 8,
             "x": 16,
-            "y": 173
+            "y": 177
           },
           "datasource": {
             "type": "prometheus",
@@ -1856,7 +1967,7 @@
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 181
+            "y": 185
           },
           "datasource": {
             "type": "prometheus",
@@ -1881,7 +1992,7 @@
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 189
+            "y": 193
           },
           "datasource": {
             "type": "loki",

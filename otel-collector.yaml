@@ -34,6 +34,35 @@ processors:
   deltatocumulative/copilot:
     max_stale: 720h
 
+  # Copilot hashes the names of custom tools (SHA-256 of the name). Give the agent factory's tools their
+  # names back; add a line per new tool (printf %s <name> | sha256sum).
+  transform/tool_names:
+    error_mode: ignore
+    metric_statements:
+      - context: datapoint
+        statements:
+          - set(attributes["gen_ai.tool.name"], "factory/git_changed_files") where attributes["gen_ai.tool.name"] == "3de092be0cbd14be74921d836ba61a6b6a40f830b4d4fd04ab56ea8182ec26aa"
+          - set(attributes["gen_ai.tool.name"], "factory/git_commits") where attributes["gen_ai.tool.name"] == "74d0d43529319269b27afa3a9be09899237160536d86c75f2386ff0beb77c4e6"
+          - set(attributes["gen_ai.tool.name"], "factory/git_file_diff") where attributes["gen_ai.tool.name"] == "e187a4c8541235eac50c07a3e23396c94514360ce2954254c0e63b304c094fb1"
+          - set(attributes["gen_ai.tool.name"], "factory/git_file_at") where attributes["gen_ai.tool.name"] == "06a5cca7bb6a6a7583979e2039697ef5dca19fcecdd63630ecf3236cb3217841"
+          - set(attributes["gen_ai.tool.name"], "factory/git_list_files") where attributes["gen_ai.tool.name"] == "e77241ca472678067f2be2e2077fb416741bd83f138a44be2e92b7dc0b946238"
+          - set(attributes["gen_ai.tool.name"], "factory/git_search") where attributes["gen_ai.tool.name"] == "e46d4ab703a149d900314f3dc21b8cadd9be3687687bc93be69fe3c72b0574de"
+    trace_statements:
+      - context: span
+        statements:
+          - set(attributes["gen_ai.tool.name"], "factory/git_changed_files") where attributes["gen_ai.tool.name"] == "3de092be0cbd14be74921d836ba61a6b6a40f830b4d4fd04ab56ea8182ec26aa"
+          - replace_pattern(name, "3de092be0cbd14be74921d836ba61a6b6a40f830b4d4fd04ab56ea8182ec26aa", "factory/git_changed_files")
+          - set(attributes["gen_ai.tool.name"], "factory/git_commits") where attributes["gen_ai.tool.name"] == "74d0d43529319269b27afa3a9be09899237160536d86c75f2386ff0beb77c4e6"
+          - replace_pattern(name, "74d0d43529319269b27afa3a9be09899237160536d86c75f2386ff0beb77c4e6", "factory/git_commits")
+          - set(attributes["gen_ai.tool.name"], "factory/git_file_diff") where attributes["gen_ai.tool.name"] == "e187a4c8541235eac50c07a3e23396c94514360ce2954254c0e63b304c094fb1"
+          - replace_pattern(name, "e187a4c8541235eac50c07a3e23396c94514360ce2954254c0e63b304c094fb1", "factory/git_file_diff")
+          - set(attributes["gen_ai.tool.name"], "factory/git_file_at") where attributes["gen_ai.tool.name"] == "06a5cca7bb6a6a7583979e2039697ef5dca19fcecdd63630ecf3236cb3217841"
+          - replace_pattern(name, "06a5cca7bb6a6a7583979e2039697ef5dca19fcecdd63630ecf3236cb3217841", "factory/git_file_at")
+          - set(attributes["gen_ai.tool.name"], "factory/git_list_files") where attributes["gen_ai.tool.name"] == "e77241ca472678067f2be2e2077fb416741bd83f138a44be2e92b7dc0b946238"
+          - replace_pattern(name, "e77241ca472678067f2be2e2077fb416741bd83f138a44be2e92b7dc0b946238", "factory/git_list_files")
+          - set(attributes["gen_ai.tool.name"], "factory/git_search") where attributes["gen_ai.tool.name"] == "e46d4ab703a149d900314f3dc21b8cadd9be3687687bc93be69fe3c72b0574de"
+          - replace_pattern(name, "e46d4ab703a149d900314f3dc21b8cadd9be3687687bc93be69fe3c72b0574de", "factory/git_search")
+
   # Split by service so only Copilot CLI metrics get the treatment above.
   filter/copilot_only:
     error_mode: ignore
@@ -131,7 +160,7 @@ service:
       exporters: [prometheus]
     metrics/copilot:
       receivers: [otlp, otlp/tls]
-      processors: [filter/copilot_only, cumulativetodelta/copilot, transform/copilot_drop_instance, deltatocumulative/copilot, batch]
+      processors: [filter/copilot_only, transform/tool_names, cumulativetodelta/copilot, transform/copilot_drop_instance, deltatocumulative/copilot, batch]
       exporters: [prometheus]
     logs:
       receivers: [otlp, otlp/tls]
@@ -139,7 +168,7 @@ service:
       exporters: [otlphttp/loki]
     traces:
       receivers: [otlp, otlp/tls]
-      processors: [batch]
+      processors: [transform/tool_names, batch]
       exporters: [otlp/tempo, signaltometrics]
     metrics/aiu:
       receivers: [signaltometrics]
