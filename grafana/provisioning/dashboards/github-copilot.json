@@ -608,29 +608,6 @@
     {
       "id": 8,
       "title": "Tool calls by tool",
-      "transformations": [
-        {"id": "renameByRegex", "options": {"regex": "^3de092be[0-9a-f]{56}$", "renamePattern": "factory/git_changed_files"}},
-        {"id": "renameByRegex", "options": {"regex": "^74d0d435[0-9a-f]{56}$", "renamePattern": "factory/git_commits"}},
-        {"id": "renameByRegex", "options": {"regex": "^e187a4c8[0-9a-f]{56}$", "renamePattern": "factory/git_file_diff"}},
-        {"id": "renameByRegex", "options": {"regex": "^06a5cca7[0-9a-f]{56}$", "renamePattern": "factory/git_file_at"}},
-        {"id": "renameByRegex", "options": {"regex": "^e77241ca[0-9a-f]{56}$", "renamePattern": "factory/git_list_files"}},
-        {"id": "renameByRegex", "options": {"regex": "^e46d4ab7[0-9a-f]{56}$", "renamePattern": "factory/git_search"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/55f47969.*$", "renamePattern": "ado/core_get_identity_ids"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d869ba75.*$", "renamePattern": "ado/pipelines_build"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/242e8a09.*$", "renamePattern": "ado/pipelines_build_log"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b0f4d001.*$", "renamePattern": "ado/repo_file"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ad7eaa05.*$", "renamePattern": "ado/repo_pull_request"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/f24e42e1.*$", "renamePattern": "ado/repo_pull_request_thread"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/7edb0c1d.*$", "renamePattern": "ado/repo_pull_request_thread_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7c5bab8.*$", "renamePattern": "ado/repo_pull_request_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/4b57a71f.*$", "renamePattern": "ado/search_workitem"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d0166758.*$", "renamePattern": "ado/wit_query"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/da3a9193.*$", "renamePattern": "ado/wit_work_item"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/99ce157a.*$", "renamePattern": "ado/wit_work_item_attachment"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b71108c6.*$", "renamePattern": "ado/wit_work_item_comment_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7105b39.*$", "renamePattern": "ado/wit_work_item_link_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ec11699c.*$", "renamePattern": "ado/wit_work_item_write"}}
-      ],
       "type": "piechart",
       "gridPos": {
         "h": 8,
@@ -644,8 +621,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (gen_ai_tool_name) ((increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) + (min_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) unless last_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[90d] offset $__range))) or increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) or (min_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) unless last_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[90d] offset $__range)))",
-          "legendFormat": "{{gen_ai_tool_name}}"
+          "expr": "sum by (tool) ((sum by (gen_ai_tool_name) ((increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) + (min_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) unless last_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[90d] offset $__range))) or increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) or (min_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) unless last_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[90d] offset $__range))) * on (gen_ai_tool_name) group_left (tool) max by (gen_ai_tool_name, tool) (last_over_time(copilot_tool_name_info[90d] @ end() offset -1d))) or label_replace(label_replace(sum by (gen_ai_tool_name) ((increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) + (min_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) unless last_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[90d] offset $__range))) or increase({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) or (min_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[$__range]) unless last_over_time({__name__=~\"github_copilot_tool_call_count_total|copilot_chat_tool_call_count_total\"}[90d] offset $__range))) unless on (gen_ai_tool_name) max by (gen_ai_tool_name, tool) (last_over_time(copilot_tool_name_info[90d] @ end() offset -1d)), \"tool\", \"$1\", \"gen_ai_tool_name\", \"(.*)\"), \"tool\", \"hashed $1…/$2…\", \"gen_ai_tool_name\", \"^([0-9a-f]{8})[0-9a-f]{56}/([0-9a-f]{8})[0-9a-f]{56}$\"))",
+          "legendFormat": "{{tool}}"
         }
       ],
       "options": {
@@ -741,29 +718,6 @@
     {
       "id": 16,
       "title": "Tool call latency p95 by tool",
-      "transformations": [
-        {"id": "renameByRegex", "options": {"regex": "^3de092be[0-9a-f]{56}$", "renamePattern": "factory/git_changed_files"}},
-        {"id": "renameByRegex", "options": {"regex": "^74d0d435[0-9a-f]{56}$", "renamePattern": "factory/git_commits"}},
-        {"id": "renameByRegex", "options": {"regex": "^e187a4c8[0-9a-f]{56}$", "renamePattern": "factory/git_file_diff"}},
-        {"id": "renameByRegex", "options": {"regex": "^06a5cca7[0-9a-f]{56}$", "renamePattern": "factory/git_file_at"}},
-        {"id": "renameByRegex", "options": {"regex": "^e77241ca[0-9a-f]{56}$", "renamePattern": "factory/git_list_files"}},
-        {"id": "renameByRegex", "options": {"regex": "^e46d4ab7[0-9a-f]{56}$", "renamePattern": "factory/git_search"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/55f47969.*$", "renamePattern": "ado/core_get_identity_ids"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d869ba75.*$", "renamePattern": "ado/pipelines_build"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/242e8a09.*$", "renamePattern": "ado/pipelines_build_log"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b0f4d001.*$", "renamePattern": "ado/repo_file"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ad7eaa05.*$", "renamePattern": "ado/repo_pull_request"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/f24e42e1.*$", "renamePattern": "ado/repo_pull_request_thread"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/7edb0c1d.*$", "renamePattern": "ado/repo_pull_request_thread_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7c5bab8.*$", "renamePattern": "ado/repo_pull_request_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/4b57a71f.*$", "renamePattern": "ado/search_workitem"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d0166758.*$", "renamePattern": "ado/wit_query"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/da3a9193.*$", "renamePattern": "ado/wit_work_item"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/99ce157a.*$", "renamePattern": "ado/wit_work_item_attachment"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b71108c6.*$", "renamePattern": "ado/wit_work_item_comment_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7105b39.*$", "renamePattern": "ado/wit_work_item_link_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ec11699c.*$", "renamePattern": "ado/wit_work_item_write"}}
-      ],
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -777,8 +731,8 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le, gen_ai_tool_name) (rate({__name__=~\"github_copilot_tool_call_duration(_seconds)?_bucket|copilot_chat_tool_call_duration(_seconds)?_bucket\"}[$__rate_interval])))",
-          "legendFormat": "{{gen_ai_tool_name}}"
+          "expr": "histogram_quantile(0.95, sum by (le, tool) ((sum by (le, gen_ai_tool_name) (rate({__name__=~\"github_copilot_tool_call_duration(_seconds)?_bucket|copilot_chat_tool_call_duration(_seconds)?_bucket\"}[$__rate_interval])) * on (gen_ai_tool_name) group_left (tool) max by (gen_ai_tool_name, tool) (last_over_time(copilot_tool_name_info[90d] @ end() offset -1d))) or label_replace(label_replace(sum by (le, gen_ai_tool_name) (rate({__name__=~\"github_copilot_tool_call_duration(_seconds)?_bucket|copilot_chat_tool_call_duration(_seconds)?_bucket\"}[$__rate_interval])) unless on (gen_ai_tool_name) max by (gen_ai_tool_name, tool) (last_over_time(copilot_tool_name_info[90d] @ end() offset -1d)), \"tool\", \"$1\", \"gen_ai_tool_name\", \"(.*)\"), \"tool\", \"hashed $1…/$2…\", \"gen_ai_tool_name\", \"^([0-9a-f]{8})[0-9a-f]{56}/([0-9a-f]{8})[0-9a-f]{56}$\")))",
+          "legendFormat": "{{tool}}"
         }
       ],
       "fieldConfig": {
@@ -996,29 +950,6 @@
     {
       "id": 36,
       "title": "Tool calls by tool (month to date, top 15)",
-      "transformations": [
-        {"id": "renameByRegex", "options": {"regex": "^3de092be[0-9a-f]{56}$", "renamePattern": "factory/git_changed_files"}},
-        {"id": "renameByRegex", "options": {"regex": "^74d0d435[0-9a-f]{56}$", "renamePattern": "factory/git_commits"}},
-        {"id": "renameByRegex", "options": {"regex": "^e187a4c8[0-9a-f]{56}$", "renamePattern": "factory/git_file_diff"}},
-        {"id": "renameByRegex", "options": {"regex": "^06a5cca7[0-9a-f]{56}$", "renamePattern": "factory/git_file_at"}},
-        {"id": "renameByRegex", "options": {"regex": "^e77241ca[0-9a-f]{56}$", "renamePattern": "factory/git_list_files"}},
-        {"id": "renameByRegex", "options": {"regex": "^e46d4ab7[0-9a-f]{56}$", "renamePattern": "factory/git_search"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/55f47969.*$", "renamePattern": "ado/core_get_identity_ids"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d869ba75.*$", "renamePattern": "ado/pipelines_build"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/242e8a09.*$", "renamePattern": "ado/pipelines_build_log"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b0f4d001.*$", "renamePattern": "ado/repo_file"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ad7eaa05.*$", "renamePattern": "ado/repo_pull_request"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/f24e42e1.*$", "renamePattern": "ado/repo_pull_request_thread"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/7edb0c1d.*$", "renamePattern": "ado/repo_pull_request_thread_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7c5bab8.*$", "renamePattern": "ado/repo_pull_request_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/4b57a71f.*$", "renamePattern": "ado/search_workitem"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d0166758.*$", "renamePattern": "ado/wit_query"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/da3a9193.*$", "renamePattern": "ado/wit_work_item"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/99ce157a.*$", "renamePattern": "ado/wit_work_item_attachment"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b71108c6.*$", "renamePattern": "ado/wit_work_item_comment_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7105b39.*$", "renamePattern": "ado/wit_work_item_link_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ec11699c.*$", "renamePattern": "ado/wit_work_item_write"}}
-      ],
       "type": "bargauge",
       "gridPos": {
         "h": 13,
@@ -1029,7 +960,7 @@
       "description": "'hashed' names are 64-hex tool identifiers (probably MCP/custom tools; the metrics carry no MCP server names).",
       "targets": [
         {
-          "expr": "topk(15, label_replace(label_replace(sum by (gen_ai_tool_name) ((increase(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[90d] offset $__range))), \"tool\", \"$1\", \"gen_ai_tool_name\", \"(.*)\"), \"tool\", \"hashed $1\u2026/$2\u2026\", \"gen_ai_tool_name\", \"^([0-9a-f]{8})[0-9a-f]{56}/([0-9a-f]{8})[0-9a-f]{56}$\"))",
+          "expr": "topk(15, sum by (tool) ((sum by (gen_ai_tool_name) ((increase(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[90d] offset $__range))) * on (gen_ai_tool_name) group_left (tool) max by (gen_ai_tool_name, tool) (last_over_time(copilot_tool_name_info[90d] @ end() offset -1d))) or label_replace(label_replace(sum by (gen_ai_tool_name) ((increase(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\"}[90d] offset $__range))) unless on (gen_ai_tool_name) max by (gen_ai_tool_name, tool) (last_over_time(copilot_tool_name_info[90d] @ end() offset -1d)), \"tool\", \"$1\", \"gen_ai_tool_name\", \"(.*)\"), \"tool\", \"hashed $1\u2026/$2\u2026\", \"gen_ai_tool_name\", \"^([0-9a-f]{8})[0-9a-f]{56}/([0-9a-f]{8})[0-9a-f]{56}$\")))",
           "instant": true,
           "legendFormat": "{{tool}}",
           "refId": "A"
@@ -1112,29 +1043,6 @@
     {
       "id": 38,
       "title": "Failed tool calls by tool (month, top 10)",
-      "transformations": [
-        {"id": "renameByRegex", "options": {"regex": "^3de092be[0-9a-f]{56}$", "renamePattern": "factory/git_changed_files"}},
-        {"id": "renameByRegex", "options": {"regex": "^74d0d435[0-9a-f]{56}$", "renamePattern": "factory/git_commits"}},
-        {"id": "renameByRegex", "options": {"regex": "^e187a4c8[0-9a-f]{56}$", "renamePattern": "factory/git_file_diff"}},
-        {"id": "renameByRegex", "options": {"regex": "^06a5cca7[0-9a-f]{56}$", "renamePattern": "factory/git_file_at"}},
-        {"id": "renameByRegex", "options": {"regex": "^e77241ca[0-9a-f]{56}$", "renamePattern": "factory/git_list_files"}},
-        {"id": "renameByRegex", "options": {"regex": "^e46d4ab7[0-9a-f]{56}$", "renamePattern": "factory/git_search"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/55f47969.*$", "renamePattern": "ado/core_get_identity_ids"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d869ba75.*$", "renamePattern": "ado/pipelines_build"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/242e8a09.*$", "renamePattern": "ado/pipelines_build_log"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b0f4d001.*$", "renamePattern": "ado/repo_file"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ad7eaa05.*$", "renamePattern": "ado/repo_pull_request"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/f24e42e1.*$", "renamePattern": "ado/repo_pull_request_thread"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/7edb0c1d.*$", "renamePattern": "ado/repo_pull_request_thread_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7c5bab8.*$", "renamePattern": "ado/repo_pull_request_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/4b57a71f.*$", "renamePattern": "ado/search_workitem"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/d0166758.*$", "renamePattern": "ado/wit_query"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/da3a9193.*$", "renamePattern": "ado/wit_work_item"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/99ce157a.*$", "renamePattern": "ado/wit_work_item_attachment"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/b71108c6.*$", "renamePattern": "ado/wit_work_item_comment_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/a7105b39.*$", "renamePattern": "ado/wit_work_item_link_write"}},
-        {"id": "renameByRegex", "options": {"regex": "^(hashed )?256b93a9[^/]*/ec11699c.*$", "renamePattern": "ado/wit_work_item_write"}}
-      ],
       "type": "bargauge",
       "gridPos": {
         "h": 8,
@@ -1144,7 +1052,7 @@
       },
       "targets": [
         {
-          "expr": "topk(10, label_replace(label_replace(sum by (gen_ai_tool_name) ((increase(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[90d] offset $__range))), \"tool\", \"$1\", \"gen_ai_tool_name\", \"(.*)\"), \"tool\", \"hashed $1\u2026/$2\u2026\", \"gen_ai_tool_name\", \"^([0-9a-f]{8})[0-9a-f]{56}/([0-9a-f]{8})[0-9a-f]{56}$\"))",
+          "expr": "topk(10, sum by (tool) ((sum by (gen_ai_tool_name) ((increase(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[90d] offset $__range))) * on (gen_ai_tool_name) group_left (tool) max by (gen_ai_tool_name, tool) (last_over_time(copilot_tool_name_info[90d] @ end() offset -1d))) or label_replace(label_replace(sum by (gen_ai_tool_name) ((increase(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) + (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[90d] offset $__range))) or increase(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) or (min_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[$__range]) unless last_over_time(github_copilot_tool_call_count_total{exported_instance=\"\",success=\"false\"}[90d] offset $__range))) unless on (gen_ai_tool_name) max by (gen_ai_tool_name, tool) (last_over_time(copilot_tool_name_info[90d] @ end() offset -1d)), \"tool\", \"$1\", \"gen_ai_tool_name\", \"(.*)\"), \"tool\", \"hashed $1\u2026/$2\u2026\", \"gen_ai_tool_name\", \"^([0-9a-f]{8})[0-9a-f]{56}/([0-9a-f]{8})[0-9a-f]{56}$\")))",
           "instant": true,
           "legendFormat": "{{tool}}",
           "refId": "A"
