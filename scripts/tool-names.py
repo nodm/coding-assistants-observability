@@ -12,7 +12,8 @@ import json
 import os
 import urllib.request
 
-# (session log root, prefix for that root's own tools); a later root wins a clash
+# (session log root, prefix for that root's own tools); the first root to have a name wins a clash, so that
+# factory runs don't rename the CLI's tools
 ROOTS = (("~/.copilot", ""), ("~/.agent-factory/copilot", "factory/"))
 
 
@@ -34,10 +35,10 @@ def collect():
                         continue
                     server, tool = data.get("mcpServerName"), data.get("mcpToolName")
                     if server and tool:
-                        names[f"{digest(server)}/{digest(tool)}"] = f"{server}/{tool}"
+                        names.setdefault(f"{digest(server)}/{digest(tool)}", f"{server}/{tool}")
                     elif data.get("toolName"):
                         # built-in tools are reported unhashed, so their entries never match
-                        names[digest(data["toolName"])] = prefix + data["toolName"]
+                        names.setdefault(digest(data["toolName"]), prefix + data["toolName"])
     return names
 
 
