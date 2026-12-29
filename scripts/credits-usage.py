@@ -12,11 +12,15 @@ Sources (--source):
        records there (about 2.5% lower), so use it only if the database is unavailable.
 Both match the CLI's "Session: N AIC used" for a single session.
 
+Apps built on the Copilot SDK keep their sessions in a folder of their own, without a database, so their session logs
+are added from there (APPS below). Only usage billed to the same account as the CLI is counted; the rest is reported
+separately.
+
 Reads local files only; prints/pushes numbers and model names, never prompts or file contents.
 Days are UTC dates of the record timestamps.
 
 Usage: scripts/credits-usage.py [--since YYYY-MM-DD] [--dir DIR] [--limit 3900] [--push URL]
---push sends gauge copilot_log_aic{day,model} (replaced on every push) to a Prometheus Pushgateway
+--push sends gauge copilot_log_aic{day,model,source} (replaced on every push) to a Prometheus Pushgateway
 (job "copilot_credit_logs"). Default --since is the first day of the current UTC month.
 """
 import argparse
@@ -28,6 +32,11 @@ import os
 import sqlite3
 import time
 import urllib.request
+
+# (source label, Copilot home, time from which the app is signed in to the CLI's account; None = not signed in to it).
+# Without a saved login the SDK falls back to the `gh` login, which can be another account with a budget of its own.
+APPS = (("factory", "~/.agent-factory/copilot", "2026-12-29T09:53:48.000Z"),
+        ("squad", "~/.copilot-squad", None))
 
 
 def esc(v):
@@ -128,10 +137,58 @@ def scan_db(path, since, directory=None):
     return agg, models, agents
 
 
-def push(url, agg, n_files, models=None, agents=None):
+def scan_app(source, home, counted_from, since):
+    """Read an SDK app's session logs. Return ({(day, model): AIC}, {model: token stats}, {agent: AIC}, other AIC),
+    where the last is the usage before counted_from, billed to another account and left out of the rest."""
+    agg, agents, models, other, seen = collections.Counter(), collections.Counter(), {}, 0.0, set()
+    directory = os.path.join(os.path.expanduser(home), "session-state")
+    subs, _ = agent_names(directory)
+    for path in glob.glob(os.path.join(directory, "*", "events.jsonl")):
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if '"session.usage_record"' not in line:
+                    continue
+                try:
+                    r = json.loads(line)
+                    u = r["data"]["usage"]
+                    aic = float(u["copilotUsage"]["totalNanoAiu"]) / 1e9
+                except (ValueError, KeyError, TypeError):
+                    continue
+                a = u.get("accounting") or {}
+                key = (a.get("sourceSessionId"), a.get("usageId"), a.get("sequence"))
+                ts = r.get("timestamp") or ""
+                if ts < since or key in seen:
+                    continue
+                seen.add(key)
+                if counted_from is None or ts < counted_from:
+                    other += aic
+                    continue
+                model = u.get("model") or "unknown"
+                agg[(ts[:10], model)] += aic
+                aid = r.get("agentId")
+                agents[f"{source}/{subs.get(aid, '(unknown sub-agent)') if aid else 'main'}"] += aic
+                inp, out, cr, cw, rs = (int(u.get(k) or 0) for k in (
+                    "inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens", "reasoningTokens"))
+                add_model(models, model, {"calls": 1, "input": max(inp - cr - cw, 0), "cache_read": cr,
+                                          "cache_write": cw, "output": out, "reasoning": rs})
+    return agg, models, agents, other
+
+
+def add_model(models, model, stats):
+    total = models.setdefault(model, dict.fromkeys(stats, 0))
+    for k, v in stats.items():
+        total[k] += v
+
+
+def push(url, by_source, n_files, models=None, agents=None, other=None):
     lines = ["# TYPE copilot_log_aic gauge"]
-    for (day, model), v in sorted(agg.items()):
-        lines.append('copilot_log_aic{day="%s",model="%s"} %.4f' % (day, esc(model), v))
+    for source, agg in by_source.items():
+        for (day, model), v in sorted(agg.items()):
+            lines.append('copilot_log_aic{day="%s",model="%s",source="%s"} %.4f' % (day, esc(model), esc(source), v))
+    if other:
+        lines.append("# TYPE copilot_other_account_aic gauge")
+        for source, v in sorted(other.items()):
+            lines.append('copilot_other_account_aic{source="%s"} %.4f' % (esc(source), v))
     if models:
         lines.append("# TYPE copilot_db_model_calls gauge")
         for m, v in sorted(models.items()):
@@ -149,7 +206,8 @@ def push(url, agg, n_files, models=None, agents=None):
                                  data=("\n".join(lines) + "\n").encode(), method="PUT",
                                  headers={"Content-Type": "text/plain; version=0.0.4"})
     with urllib.request.urlopen(req, timeout=10) as r:
-        print(f"pushed {len(agg)} series from {n_files} source(s), total {sum(agg.values()):.2f} AIC ({r.status})")
+        n, total = sum(map(len, by_source.values())), sum(sum(agg.values()) for agg in by_source.values())
+        print(f"pushed {n} series from {n_files} source(s), total {total:.2f} AIC ({r.status})")
 
 
 def main():
@@ -165,8 +223,22 @@ def main():
         (agg, models, agents), n = scan_db(a.db, a.since, a.dir), 1
     else:
         (agg, n), models, agents = scan(a.dir, a.since), None, None
+    by_source, other = {"cli": agg}, {}
+    for source, home, counted_from in APPS:
+        app_agg, app_models, app_agents, app_other = scan_app(source, home, counted_from, a.since)
+        if app_agg:
+            by_source[source] = app_agg
+            n += 1
+        if app_other:
+            other[source] = app_other
+        if models is not None:
+            for model, stats in app_models.items():
+                add_model(models, model, stats)
+        if agents is not None:
+            agents.update(app_agents)
     if a.push:
-        return push(a.push, agg, n, models, agents)
+        return push(a.push, by_source, n, models, agents, other)
+    agg = sum(by_source.values(), collections.Counter())
     total = sum(agg.values())
     print(f"AI credits since {a.since} ({"database" if a.source == "db" and os.path.exists(a.db) else str(n) + " session logs"}): {total:.2f} of {a.limit:g} ({100 * total / a.limit:.1f}%)\n")
     days, mdl = collections.Counter(), collections.Counter()
@@ -182,6 +254,11 @@ def main():
         print()
         for g, v in agents.most_common():
             print(f"  agent {g:<22} {v:8.1f} AIC")
+    print()
+    for source, v in by_source.items():
+        print(f"  source {source:<21} {sum(v.values()):8.1f} AIC")
+    for source, v in other.items():
+        print(f"  {source} on another account {v:.1f} AIC (not in the total)")
 
 
 if __name__ == "__main__":
