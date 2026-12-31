@@ -12,6 +12,7 @@ Local observability stack for AI coding assistants (Copilot CLI, VS Code Chat, C
 ## Credits and the dashboard
 
 - **The AI credit total is not telemetry.** It comes from the Copilot CLI's local database (`~/.copilot/session-store.db`) via `scripts/credits-usage.py`, pushed every 5 minutes to the Pushgateway by `scripts/skill-usage.service`/`.timer`. It matches GitHub's usage page; the live counters (`github_copilot_aiu`) only count from 21 Dec and reset on collector restarts.
+- Copilot SDK apps have their own session folder and possibly **another account**; `APPS` in `credits-usage.py` says from when each one counts. Don't add usage billed to another account to the total.
 - Each `invoke_agent` span carries only its own chat calls' credits (the root excludes sub-agents); sum all of them, never only the root.
 - The dashboard is provisioned JSON (`grafana/provisioning/dashboards/github-copilot.json`), grouped into collapsible rows: Common (CLI + Chat), Copilot CLI, VS Code Chat. Grafana reloads edited dashboard files within 30s, with no restart, so an edit in the checkout (or a branch switch) is live at once. After editing, **check it in a browser**: Grafana's API cannot test Tempo (TraceQL) panels. Keep bar-gauge panels tall enough that values aren't clipped (names `left`, `minVizHeight`).
 - Don't mix sources in one view without labelling them (month totals from the CLI data vs live telemetry); mismatched numbers were the main source of confusion.
